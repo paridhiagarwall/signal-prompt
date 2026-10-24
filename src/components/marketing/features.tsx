@@ -1,0 +1,62 @@
+import { Layers, ShieldCheck, GitBranch, Gauge, FileStack, SlidersHorizontal } from "lucide-react";
+
+const FEATURES = [
+  {
+    icon: Layers,
+    title: "Multi-source context",
+    body: "Combine transcripts, screenshots, documents, and notes into one normalized context before anything gets generated.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Model-aware adaptation",
+    body: "The same request produces different instructions for Claude Code versus ChatGPT versus a local Ollama model — because they need different things.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Conflicts surfaced, not hidden",
+    body: "Contradictory requirements and missing information are flagged, not silently resolved for you.",
+  },
+  {
+    icon: GitBranch,
+    title: "Iterate without losing history",
+    body: "Regenerate, shorten, expand, or retarget a prompt and keep every version in your library.",
+  },
+  {
+    icon: FileStack,
+    title: "Template-driven starts",
+    body: "Twelve ready-made templates for the prompts people write most — PRDs, debugging, refactors, and more.",
+  },
+  {
+    icon: Gauge,
+    title: "Built for beginners and experts",
+    body: "Sensible defaults up front, advanced controls tucked away until you need them.",
+  },
+];
+
+export function Features() {
+  return (
+    <section id="features" className="border-b border-border py-20">
+      <div className="mx-auto max-w-6xl px-5">
+        <div className="max-w-xl">
+          <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
+            Everything a good prompt needs
+          </h2>
+        </div>
+
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature) => (
+            <div key={feature.title}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <feature.icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+              </span>
+              <h3 className="mt-4 text-base font-semibold text-foreground">{feature.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {feature.body}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

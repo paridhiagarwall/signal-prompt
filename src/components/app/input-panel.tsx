@@ -1,0 +1,214 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { FileDropZone } from "@/components/app/file-drop-zone";
+import { SourceList } from "@/components/app/source-list";
+import type { InputSourceType } from "@/lib/prompt-engine";
+import { useWorkspaceStore } from "@/store/workspace-store";
+
+const TABS: { value: InputSourceType; label: string; icon: typeof Mic }[] = [
+  { value: "text", label: "Notes", icon: FileText },
+  { value: "transcript", label: "Transcript", icon: MessageSquareQuote },
+  { value: "audio", label: "Audio", icon: Mic },
+  { value: "image", label: "Screenshot", icon: ImageIcon },
+  { value: "document", label: "Document", icon: FileUp },
+  { value: "keywords", label: "Keywords", icon: Hash },
+  { value: "existing-prompt", label: "Existing prompt", icon: FileText },
+];
+
+function sourceLabel(type: InputSourceType): string {
+  switch (type) {
+    case "keywords":
+      return "Keywords";
+    case "transcript":
+      return "Transcript";
+    case "existing-prompt":
+      return "Existing prompt";
+    default:
+      return "Note";
+  }
+}
+
+export function InputPanel() {
+  const sources = useWorkspaceStore((s) => s.sources);
+  const objective = useWorkspaceStore((s) => s.objective);
+  const setObjective = useWorkspaceStore((s) => s.setObjective);
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Label htmlFor="objective">What are you trying to get out of this?</Label>
+        <Textarea
+          id="objective"
+          placeholder="e.g. Build a settings page that lets users manage notification preferences"
+          value={objective}
+          onChange={(e) => setObjective(e.target.value)}
+          className="min-h-20"
+        />
+      </div>
+
+      <div className="space-y-3">
+        <Label>Source material</Label>
+        <Tabs defaultValue="text">
+          <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1">
+            {TABS.map((tab) => (
+              <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5 text-xs">
+                <tab.icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="text" className="mt-4">
+            <TextSourceForm type="text" placeholder="Paste rough notes or an incomplete idea…" />
+          </TabsContent>
+          <TabsContent value="transcript" className="mt-4">
+            <TextSourceForm
+              type="transcript"
+              placeholder="Paste a meeting transcript or minutes of meeting…"
+            />
+          </TabsContent>
+          <TabsContent value="audio" className="mt-4">
+            <FileSourceForm
+              type="audio"
+              accept=".mp3,.wav,.m4a,.ogg"
+              maxSizeMb={25}
+              hint="MP3, WAV, M4A, or OGG — up to 25MB"
+              descriptionPlaceholder="No transcription provider is configured — paste the transcript or describe what's in the recording…"
+            />
+          </TabsContent>
+          <TabsContent value="image" className="mt-4">
+            <FileSourceForm
+              type="image"
+              accept=".png,.jpg,.jpeg,.webp"
+              maxSizeMb={10}
+              hint="PNG, JPG, or WEBP — up to 10MB"
+              descriptionPlaceholder="No vision provider is configured — describe the screenshot's layout and content…"
+              imagePreview
+            />
+          </TabsContent>
+          <TabsContent value="document" className="mt-4">
+            <FileSourceForm
+              type="document"
+              accept=".pdf,.txt,.md,.docx"
+              maxSizeMb={15}
+              hint="PDF, TXT, MD, or DOCX — up to 15MB"
+              descriptionPlaceholder="Paste the relevant text, or summarize what this document contains…"
+            />
+          </TabsContent>
+          <TabsContent value="keywords" className="mt-4">
+            <TextSourceForm
+              type="keywords"
+              placeholder="comma, separated, keywords, or, short, phrases"
+            />
+          </TabsContent>
+          <TabsContent value="existing-prompt" className="mt-4">
+            <TextSourceForm
+              type="existing-prompt"
+              placeholder="Paste a prompt you've already written, to refine or adapt it…"
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
+
+      <div className="space-y-3">
+        <Label>Added sources ({sources.length})</Label>
+        <SourceList sources={sources} />
+      </div>
+    </div>
+  );
+}
+
+function TextSourceForm({ type, placeholder }: { type: InputSourceType; placeholder: string }) {
+  const [value, setValue] = useState("");
+  const addSource = useWorkspaceStore((s) => s.addSource);
+
+  function handleAdd() {
+    if (!value.trim()) {
+      toast.error("Add some content before attaching this source.");
+      return;
+    }
+    const count = useWorkspaceStore.getState().sources.filter((s) => s.type === type).length + 1;
+    addSource(type, `${sourceLabel(type)} ${count}`, value.trim());
+    setValue("");
+    toast.success("Source added.");
+  }
+
+  return (
+    <div className="space-y-2">
+      <Textarea
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder={placeholder}
+        className="min-h-28"
+      />
+      <Button type="button" size="sm" onClick={handleAdd}>
+        Add source
+      </Button>
+    </div>
+  );
+}
+
+function FileSourceForm({
+  type,
+  accept,
+  maxSizeMb,
+  hint,
+  descriptionPlaceholder,
+  imagePreview = false,
+}: {
+  type: InputSourceType;
+  accept: string;
+  maxSizeMb: number;
+  hint: string;
+  descriptionPlaceholder: string;
+  imagePreview?: boolean;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [description, setDescription] = useState("");
+  const addSource = useWorkspaceStore((s) => s.addSource);
+
+  function handleAdd() {
+    if (!file) {
+      toast.error("Choose a file first.");
+      return;
+    }
+    if (!description.trim()) {
+      toast.error("Add a short description — no automatic processing is configured for this file type.");
+      return;
+    }
+    addSource(type, file.name, description.trim(), { name: file.name, size: file.size });
+    setFile(null);
+    setDescription("");
+    toast.success("Source added.");
+  }
+
+  return (
+    <div className="space-y-3">
+      <FileDropZone
+        accept={accept}
+        maxSizeMb={maxSizeMb}
+        hint={hint}
+        file={file}
+        onFile={setFile}
+        onInvalid={(message) => toast.error(message)}
+        imagePreview={imagePreview}
+      />
+      <Textarea
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder={descriptionPlaceholder}
+        className="min-h-20"
+      />
+      <Button type="button" size="sm" onClick={handleAdd}>
+        Add source
+      </Button>
+    </div>
+  );
+}

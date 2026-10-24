@@ -1,0 +1,128 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  FilePlus2,
+  LayoutGrid,
+  Library,
+  Settings as SettingsIcon,
+  Gauge,
+  LogOut,
+} from "lucide-react";
+import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
+import { useWorkspaceStore } from "@/store/workspace-store";
+import { useAuth } from "@/components/auth/auth-provider";
+import { signOut } from "@/lib/supabase/auth-actions";
+import { Button } from "@/components/ui/button";
+
+const NAV_ITEMS = [
+  { href: "/app", label: "New prompt", icon: FilePlus2, exact: true },
+  { href: "/app/history", label: "My prompts", icon: Library },
+  { href: "/templates", label: "Templates", icon: LayoutGrid },
+  { href: "/app/usage", label: "Usage", icon: Gauge },
+  { href: "/settings", label: "Settings", icon: SettingsIcon },
+];
+
+export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const reset = useWorkspaceStore((s) => s.reset);
+  const { user, configured } = useAuth();
+
+  async function handleSignOut() {
+    await signOut();
+    router.push("/");
+    router.refresh();
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="px-4 pt-5 pb-4">
+        <Link href="/" aria-label="SignalPrompt home">
+          <Logo />
+        </Link>
+      </div>
+
+      <nav className="flex-1 space-y-1 px-3">
+        {NAV_ITEMS.map((item) => {
+          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => {
+                if (item.href === "/app") reset();
+                onNavigate?.();
+              }}
+              className={cn(
+                "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                active
+                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+              )}
+            >
+              <item.icon className="h-4 w-4" strokeWidth={1.75} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-sidebar-border px-4 py-4">
+        {user ? (
+          <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              {(user.email ?? "?").charAt(0).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-sidebar-foreground">{user.email}</p>
+              <p className="truncate text-[11px] text-sidebar-foreground/60">Synced to your account</p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={handleSignOut}
+              aria-label="Sign out"
+              className="shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              G
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-medium text-sidebar-foreground">Guest workspace</p>
+              <p className="truncate text-[11px] text-sidebar-foreground/60">Saved locally · Demo mode</p>
+            </div>
+            {configured && (
+              <Link
+                href="/login"
+                onClick={() => onNavigate?.()}
+                className="shrink-0 text-xs font-medium text-primary"
+              >
+                Sign in
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function AppSidebar() {
+  return (
+    <aside className="hidden w-60 shrink-0 border-r border-sidebar-border bg-sidebar md:block">
+      <div className="sticky top-0 h-dvh">
+        <AppSidebarContent />
+      </div>
+    </aside>
+  );
+}

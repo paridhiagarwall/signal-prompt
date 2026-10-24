@@ -1,0 +1,116 @@
+export const TARGET_MODELS = [
+  "claude",
+  "claude-code",
+  "chatgpt",
+  "llama",
+  "ollama",
+  "other",
+] as const;
+export type TargetModel = (typeof TARGET_MODELS)[number];
+
+export const PROMPT_CATEGORIES = [
+  "website-development",
+  "application-development",
+  "ui-ux-design",
+  "prd",
+  "user-stories",
+  "research-analysis",
+  "marketing-content",
+  "automation-workflows",
+  "debugging-testing",
+  "general",
+] as const;
+export type PromptCategory = (typeof PROMPT_CATEGORIES)[number];
+
+export const DETAIL_LEVELS = [
+  "concise",
+  "standard",
+  "detailed",
+  "comprehensive",
+] as const;
+export type DetailLevel = (typeof DETAIL_LEVELS)[number];
+
+export const INPUT_SOURCE_TYPES = [
+  "text",
+  "transcript",
+  "audio",
+  "image",
+  "document",
+  "keywords",
+  "existing-prompt",
+] as const;
+export type InputSourceType = (typeof INPUT_SOURCE_TYPES)[number];
+
+export interface InputSource {
+  id: string;
+  type: InputSourceType;
+  label: string;
+  /** Text content for text-like sources, or a manual description for audio/image sources that have no transcription/vision provider configured. */
+  content: string;
+  fileName?: string;
+  fileSize?: number;
+  createdAt: string;
+}
+
+export interface PromptConfig {
+  targetModel: TargetModel;
+  category: PromptCategory;
+  detail: DetailLevel;
+  audience?: string;
+  tone?: string;
+  stack?: string;
+  outputFormat?: string;
+  constraints?: string;
+  includeEdgeCases: boolean;
+  includeAcceptanceCriteria: boolean;
+  includeImplementationPlan: boolean;
+}
+
+export const DEFAULT_PROMPT_CONFIG: PromptConfig = {
+  targetModel: "claude",
+  category: "general",
+  detail: "standard",
+  includeEdgeCases: false,
+  includeAcceptanceCriteria: false,
+  includeImplementationPlan: false,
+};
+
+export interface NormalizedContext {
+  objective: string;
+  background: string[];
+  keyFacts: string[];
+  requirements: string[];
+  constraints: string[];
+  preferredOutputs: string[];
+  references: { label: string; type: InputSourceType }[];
+  unknowns: string[];
+  conflicts: string[];
+  assumptions: string[];
+}
+
+export interface PromptSection {
+  key: string;
+  title: string;
+  body: string;
+}
+
+export interface GeneratedPrompt {
+  id: string;
+  title: string;
+  category: PromptCategory;
+  targetModel: TargetModel;
+  detail: DetailLevel;
+  sections: PromptSection[];
+  markdown: string;
+  sourceRefs: string[];
+  warnings: string[];
+  mode: "demo" | "configured";
+  createdAt: string;
+  updatedAt: string;
+  version: number;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  warnings: string[];
+}

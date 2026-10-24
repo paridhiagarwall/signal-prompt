@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SignalPrompt
 
-## Getting Started
+From scattered context to AI-ready instructions. A multimodal prompt-generation
+workspace: bring voice notes, meeting transcripts, screenshots, documents, or
+rough ideas, pick a target AI model, and get a structured, editable prompt back.
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router, Turbopack, Cache Components), TypeScript (strict),
+Tailwind CSS v4, shadcn/ui (Radix, Nova preset), Lucide icons, Zustand,
+Supabase (Auth + Postgres + RLS), Anthropic Claude API (generation provider),
+Vitest.
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server (Turbopack) |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests (prompt engine, templates, AI generation) |
+| `npx next typegen` | Regenerate typed route props after adding/removing routes |
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Nothing is required to run the app — every feature degrades to a local,
+unauthenticated, demo-mode equivalent without env vars. Copy `.env.example` to
+`.env.local` and fill in what you want to enable.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Required | Effect |
+| --- | --- | --- |
+| `OLLAMA_API_KEY` | No | Server-side only. Enables real AI-generated prompts via Ollama Cloud (`https://ollama.com/api/chat`, model `gpt-oss:120b`). Checked before `ANTHROPIC_API_KEY` if both are set. |
+| `ANTHROPIC_API_KEY` | No | Server-side only. Alternate generation provider (Claude). Used only if `OLLAMA_API_KEY` is absent. |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Enables accounts and cloud-synced prompts/preferences. Without them, "Sign in" explains accounts aren't configured and the app stays fully usable as a guest, saving to `localStorage`. Both are safe for the browser — access is enforced by Postgres Row Level Security, not by keeping the key secret. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Without either provider key, generation runs the deterministic demo engine —
+same UI, visibly labeled "Demo mode".
 
-## Deploy on Vercel
+See `supabase/migrations/0001_init.sql` for the schema (`prompts`,
+`prompt_versions`, `user_preferences`, all RLS-protected) — run it once in
+Supabase Studio → SQL Editor against a project, then add
+`<your-origin>/auth/callback` under Auth → URL Configuration → Redirect URLs.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Provider architecture
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Two independent concepts, often confused in prompt tools:
+
+- **Generation provider** — the model API SignalPrompt itself calls to *write*
+  a prompt (`src/lib/ai/provider.ts` → `src/lib/ai/generate.ts`, Anthropic
+  Claude today). Server-only; the key never reaches the browser.
+- **Target model** — the tool the *generated prompt is written for* (Claude,
+  Claude Code, ChatGPT, Llama, Ollama, other), a plain config value in
+  `src/lib/prompt-engine`. Selecting "Claude Code" as the target never
+  executes Claude Code or anything else — the generation provider is
+  explicitly instructed that it is only writing text, not performing the task.
+
+`src/lib/generation.ts` is the single call site the UI uses: it tries the
+configured provider via a Server Action, and falls back to the deterministic
+demo engine (`lib/prompt-engine/generate.ts`) on any failure — missing
+credentials, auth rejection, rate limit, timeout, network error, or an
+unparseable response — surfacing a toast that says which, never silently.
+
+## Project layout
+
+- `src/lib/prompt-engine/` — provider-independent generation engine: context
+  normalization, category profiles, target-model adaptation, assembly,
+  validation. Pure functions, unit-tested.
+- `src/lib/ai/` — the generation provider boundary (`provider.ts`) and the
+  real-generation service built on it (`generate.ts`), reached only through
+  `generate-action.ts` (a Server Action).
+- `src/lib/generation.ts` — provider-or-demo orchestrator the UI calls.
+- `src/lib/supabase/` — browser/server Supabase clients, the session-refresh
+  proxy, and the `prompts`/`preferences` repositories (auth-checked server-side,
+  never trusting a client-supplied user id).
+- `src/lib/prompt-library.ts` / `settings-library.ts` — single call sites for
+  save/list/delete/rename/duplicate; branch to Supabase when signed in, else
+  `src/lib/storage/` (localStorage), unchanged either way from the UI's view.
+- `src/store/workspace-store.ts` — Zustand store wiring the workspace UI to
+  the engine.
+- `src/app/` — routes: `/` marketing, `/app` workspace, `/app/history` saved
+  prompts, `/app/usage`, `/templates`, `/settings`, `/pricing`, `/login`,
+  `/signup`, `/pricing`.
+- `supabase/migrations/` — schema + RLS, applied manually (see above).
+
+## Known limitations
+
+- No transcription or vision provider wired up — audio/image sources require
+  a manual text description; the UI says so and never claims otherwise.
+- No billing — pricing page is informational only, nothing is charged.
+- The Anthropic provider path is implemented and unit tested against mocked
+  responses but has not been exercised against a real Anthropic key. The
+  Ollama Cloud path *has* been verified live — see
+  `src/lib/ai/generate.live.test.ts` (skipped unless a provider key is present
+  in the environment running the test; run with
+  `OLLAMA_API_KEY=... npx vitest run src/lib/ai/generate.live.test.ts`).

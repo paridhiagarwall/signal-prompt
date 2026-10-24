@@ -1,0 +1,106 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Loader2, MailCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { signUpWithPassword } from "@/lib/supabase/auth-actions";
+
+export function SignUpForm() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await signUpWithPassword(email, password);
+    setSubmitting(false);
+
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    if (result.needsEmailConfirmation) {
+      setNeedsConfirmation(true);
+      return;
+    }
+    router.push("/app");
+    router.refresh();
+  }
+
+  if (needsConfirmation) {
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-border bg-stone/40 px-5 py-8 text-center">
+        <MailCheck className="h-6 w-6 text-primary" strokeWidth={1.5} />
+        <p className="text-sm font-medium text-foreground">Check your email</p>
+        <p className="max-w-xs text-sm text-muted-foreground">
+          We sent a confirmation link to {email}. Click it to activate your account, then sign in.
+        </p>
+        <Button asChild variant="outline" className="mt-1">
+          <Link href="/login">Back to sign in</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <div className="space-y-1.5">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          id="email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Password</Label>
+        <Input
+          id="password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={8}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+      </div>
+
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
+      <Button type="submit" disabled={submitting} className="w-full gap-2">
+        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+        {submitting ? "Creating account…" : "Create account"}
+      </Button>
+
+      <p className="text-center text-sm text-muted-foreground">
+        Already have an account?{" "}
+        <Link href="/login" className="font-medium text-primary">
+          Sign in
+        </Link>
+      </p>
+    </form>
+  );
+}

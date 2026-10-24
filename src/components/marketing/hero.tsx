@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { ArrowRight, Mic, Image as ImageIcon, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  HERO_HEADLINE,
+  HERO_PRIMARY_CTA,
+  HERO_SECONDARY_CTA,
+  HERO_SUPPORTING,
+} from "@/lib/brand";
+
+export function Hero() {
+  return (
+    <section className="relative overflow-hidden border-b border-border">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-24 top-0 -z-10 h-[460px] w-[640px] bg-[radial-gradient(closest-side,theme(colors.accent)_0%,transparent_100%)] opacity-70"
+      />
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-24 lg:pb-28">
+        <div>
+          <h1 className="text-balance font-sans text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">
+            {HERO_HEADLINE}
+          </h1>
+          <p className="mt-5 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">
+            {HERO_SUPPORTING}
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Button size="lg" asChild className="gap-2">
+              <Link href="/app">
+                {HERO_PRIMARY_CTA}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <Link href="/templates">{HERO_SECONDARY_CTA}</Link>
+            </Button>
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground">
+            No credit card. Runs in demo mode locally — nothing leaves your browser.
+          </p>
+        </div>
+
+        <ProductPreview />
+      </div>
+    </section>
+  );
+}
+
+function ProductPreview() {
+  return (
+    <div className="relative">
+      <div className="absolute -inset-4 -z-10 rounded-3xl bg-gradient-to-br from-primary/10 via-transparent to-teal/10" />
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xl shadow-foreground/5">
+        <div className="flex items-center justify-between border-b border-border bg-stone/50 px-4 py-3">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
+            <span className="h-2.5 w-2.5 rounded-full bg-border" />
+          </div>
+          <Badge className="bg-primary/10 text-primary hover:bg-primary/10">Claude Code</Badge>
+        </div>
+
+        <div className="grid gap-px bg-border sm:grid-cols-2">
+          <div className="space-y-3 bg-card p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              Source material
+            </p>
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2.5">
+              <Mic className="h-4 w-4 shrink-0 text-primary" />
+              <span className="text-xs text-foreground">voice-note-standup.m4a</span>
+            </div>
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-background p-2.5">
+              <ImageIcon className="h-4 w-4 shrink-0 text-teal" />
+              <span className="text-xs text-foreground">dashboard-sketch.png</span>
+            </div>
+            <div className="flex items-start gap-2 rounded-lg border border-border bg-background p-2.5">
+              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+              <span className="text-xs leading-relaxed text-foreground">
+                &ldquo;Needs a usage chart, filters by date, must work on mobile.&rdquo;
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 bg-card p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+              Generated prompt
+            </p>
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="font-mono text-[11px] font-semibold text-primary">## Objective</p>
+              <p className="mt-1 text-xs leading-relaxed text-foreground">
+                Build a usage dashboard with date filters…
+              </p>
+            </div>
+            <div className="rounded-lg border border-border bg-background p-3">
+              <p className="font-mono text-[11px] font-semibold text-teal-text">## Requirements</p>
+              <p className="mt-1 text-xs leading-relaxed text-foreground">
+                Chart, date-range filter, responsive on mobile…
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
