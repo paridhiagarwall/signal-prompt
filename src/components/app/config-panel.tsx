@@ -35,12 +35,12 @@ export function ConfigPanel() {
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5">
-          <Label>Target model</Label>
+          <Label htmlFor="target-model">Target model</Label>
           <Select
             value={config.targetModel}
             onValueChange={(v) => updateConfig({ targetModel: v as typeof config.targetModel })}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="target-model" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -57,12 +57,12 @@ export function ConfigPanel() {
         </div>
 
         <div className="space-y-1.5">
-          <Label>Category</Label>
+          <Label htmlFor="category">Category</Label>
           <Select
             value={config.category}
             onValueChange={(v) => updateConfig({ category: v as typeof config.category })}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="category" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -76,12 +76,12 @@ export function ConfigPanel() {
         </div>
 
         <div className="space-y-1.5">
-          <Label>Output detail</Label>
+          <Label htmlFor="output-detail">Output detail</Label>
           <Select
             value={config.detail}
             onValueChange={(v) => updateConfig({ detail: v as typeof config.detail })}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger id="output-detail" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
