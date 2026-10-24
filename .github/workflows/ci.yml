@@ -25,6 +25,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Generate Next.js route types
+        run: npx next typegen
+        # tsc depends on the ambient LayoutProps/PageProps types Next generates into
+        # .next/types — without this, typecheck fails on a fresh checkout.
+
       - name: Lint
         run: npm run lint
 
