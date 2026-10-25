@@ -10,7 +10,7 @@ export function TargetModels() {
           </h2>
           <p className="mt-3 text-muted-foreground">
             SignalPrompt adapts structure and phrasing to your target model. Model
-            availability and direct execution are separate from prompt generation —
+            availability and direct execution are separate from prompt generation, and
             SignalPrompt is not affiliated with these providers.
           </p>
         </div>

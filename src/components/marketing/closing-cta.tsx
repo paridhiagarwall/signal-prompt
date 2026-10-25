@@ -17,7 +17,7 @@ export function ClosingCta() {
             Stop writing prompts from scratch.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-background/70">
-            Bring whatever you already have — SignalPrompt turns it into something
+            Bring whatever you already have, and SignalPrompt turns it into something
             your AI tool can actually use.
           </p>
           <Button size="lg" asChild className="mt-8 gap-2 bg-background text-foreground hover:bg-background/90">

@@ -78,7 +78,7 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
               Proposed pricing
             </h2>
             <p className="mt-3 text-muted-foreground">
-              These plans are proposed and not yet billable — every feature is free to use
+              These plans are proposed and not yet billable. Every feature is free to use
               today with a signed-in account.
             </p>
           </div>

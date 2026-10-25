@@ -18,7 +18,7 @@ export function SupportedInputs() {
             Start with whatever you already have
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Combine multiple sources in one request — SignalPrompt reconciles them for you.
+            Combine multiple sources in one request, and SignalPrompt reconciles them for you.
           </p>
         </div>
 

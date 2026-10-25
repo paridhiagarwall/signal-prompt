@@ -70,7 +70,7 @@ export function Hero() {
             </Button>
           </motion.div>
           <motion.p variants={ITEM} className="mt-6 text-xs text-muted-foreground">
-            No credit card. Free account required — sessions stay signed in for one hour.
+            No credit card. Free account required, with sessions signed in for one hour at a time.
           </motion.p>
         </motion.div>
 
