@@ -68,6 +68,7 @@ export default function HistoryPage() {
   const [projectFilter, setProjectFilter] = useState<string>("all");
   const [manageOpen, setManageOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
+  const [creatingProject, setCreatingProject] = useState(false);
   const [projectRenameId, setProjectRenameId] = useState<string | null>(null);
   const [projectRenameValue, setProjectRenameValue] = useState("");
   const [projectDeleteTarget, setProjectDeleteTarget] = useState<Project | null>(null);
@@ -114,7 +115,13 @@ export default function HistoryPage() {
   const projectName = (id: string | null | undefined) => projects.find((p) => p.id === id)?.name ?? null;
 
   async function handleCreateProject() {
+    // Guards against Enter-then-click (or a rapid double-press) firing this
+    // twice before the first request resolves and clears the input — that
+    // raced into two identically-named projects.
+    if (creatingProject || !newProjectName.trim()) return;
+    setCreatingProject(true);
     const { data, error } = await createProject(user, newProjectName);
+    setCreatingProject(false);
     if (error || !data) {
       toast.error(error ?? "Couldn't create project.");
       return;
@@ -568,7 +575,7 @@ export default function HistoryPage() {
             <Button
               size="icon"
               aria-label="Create project"
-              disabled={!newProjectName.trim()}
+              disabled={!newProjectName.trim() || creatingProject}
               onClick={handleCreateProject}
             >
               <Plus className="h-4 w-4" />
