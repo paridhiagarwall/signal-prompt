@@ -4,6 +4,8 @@ import { headers } from "next/headers";
 import { generateWithAI, type GenerateWithAIOptions } from "./generate";
 import { ProviderError, type ProviderErrorKind } from "./provider";
 import { checkRateLimit } from "./rate-limit";
+import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
 
 export type GenerationOutcome =
@@ -32,7 +34,8 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
   }
 
   try {
-    const prompt = await generateWithAI(options);
+    const override = isSupabaseConfigured() ? await resolveByokOverride() : null;
+    const prompt = await generateWithAI(options, override);
     return { ok: true, prompt };
   } catch (err) {
     if (err instanceof ProviderError) {

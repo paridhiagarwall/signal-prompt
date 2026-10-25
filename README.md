@@ -42,13 +42,14 @@ unauthenticated, demo-mode equivalent without env vars. Copy `.env.example` to
 | `OLLAMA_API_KEY` | No | Server-side only. Enables real AI-generated prompts via Ollama Cloud (`https://ollama.com/api/chat`, model `gpt-oss:120b`). Checked before `ANTHROPIC_API_KEY` if both are set. |
 | `ANTHROPIC_API_KEY` | No | Server-side only. Alternate generation provider (Claude). Used only if `OLLAMA_API_KEY` is absent. |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Enables accounts and cloud-synced prompts/preferences. Without them, "Sign in" explains accounts aren't configured and the app stays fully usable as a guest, saving to `localStorage`. Both are safe for the browser — access is enforced by Postgres Row Level Security, not by keeping the key secret. |
+| `BYOK_ENCRYPTION_KEY` | No | Server-side only. 32-byte key, base64-encoded (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Enables the "Your own AI provider key" section in Settings — without it, that section explains BYOK isn't available yet rather than silently storing keys unencrypted. Requires Supabase to also be configured (the key is stored per-user, RLS-scoped). |
 
 Without either provider key, generation runs the deterministic demo engine —
 same UI, visibly labeled "Demo mode".
 
-See `supabase/migrations/0001_init.sql` for the schema (`prompts`,
-`prompt_versions`, `user_preferences`, all RLS-protected) — run it once in
-Supabase Studio → SQL Editor against a project, then add
+See `supabase/migrations/` for the schema (`prompts`, `prompt_versions`,
+`user_preferences` including BYOK columns, all RLS-protected) — run each file
+once, in order, in Supabase Studio → SQL Editor against a project, then add
 `<your-origin>/auth/callback` under Auth → URL Configuration → Redirect URLs.
 
 ## Provider architecture
@@ -69,6 +70,12 @@ configured provider via a Server Action, and falls back to the deterministic
 demo engine (`lib/prompt-engine/generate.ts`) on any failure — missing
 credentials, auth rejection, rate limit, timeout, network error, or an
 unparseable response — surfacing a toast that says which, never silently.
+
+A signed-in user can optionally set their own generation-provider API key in
+Settings ("bring your own key"). It's AES-256-GCM encrypted at rest
+(`src/lib/crypto/secret-box.ts`) with a server-only key, decrypted only inside
+the Server Action that calls the provider, and overrides the shared
+`OLLAMA_API_KEY`/`ANTHROPIC_API_KEY` for that user's generations only.
 
 ## Project layout
 
@@ -103,3 +110,8 @@ unparseable response — surfacing a toast that says which, never silently.
   `src/lib/ai/generate.live.test.ts` (skipped unless a provider key is present
   in the environment running the test; run with
   `OLLAMA_API_KEY=... npx vitest run src/lib/ai/generate.live.test.ts`).
+- BYOK encryption/decryption is unit tested (`src/lib/crypto/secret-box.test.ts`)
+  and the UI's signed-out gating is covered by Playwright
+  (`tests/e2e/settings.spec.ts`), but the full save → generate-with-your-key →
+  remove flow hasn't been exercised against a real signed-in account yet — no
+  authenticated test user exists in the e2e suite to drive it.

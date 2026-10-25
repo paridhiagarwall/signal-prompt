@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2 } from "lucide-react";
+import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound } from "lucide-react";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -29,6 +30,7 @@ import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/storage/settings";
 import { loadSettings, persistSettings } from "@/lib/settings-library";
 import { useAuth } from "@/components/auth/auth-provider";
 import { signOut } from "@/lib/supabase/auth-actions";
+import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -38,6 +40,11 @@ export default function SettingsPage() {
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [providerConfigured, setProviderConfigured] = useState<boolean | null>(null);
+  const [byokStatus, setByokStatus] = useState<ByokStatus | null>(null);
+  const [byokLoading, setByokLoading] = useState(false);
+  const [byokProvider, setByokProvider] = useState<ByokProviderId>("anthropic");
+  const [byokKeyInput, setByokKeyInput] = useState("");
+  const [byokSaving, setByokSaving] = useState(false);
 
   useEffect(() => {
     // Client-only mount flag, required before reading the theme (avoids hydration mismatch).
@@ -64,6 +71,49 @@ export default function SettingsPage() {
       cancelled = true;
     };
   }, [user, authLoading]);
+
+  useEffect(() => {
+    if (authLoading || !user) return;
+    let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setByokLoading(true);
+    getByokStatus().then(({ data }) => {
+      if (cancelled) return;
+      if (data) {
+        setByokStatus(data);
+        if (data.provider) setByokProvider(data.provider);
+      }
+      setByokLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading]);
+
+  async function handleSaveByokKey() {
+    setByokSaving(true);
+    const { data, error } = await saveByokKey(byokProvider, byokKeyInput);
+    setByokSaving(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setByokStatus(data);
+    setByokKeyInput("");
+    toast.success("Your API key is saved.");
+  }
+
+  async function handleRemoveByokKey() {
+    setByokSaving(true);
+    const { data, error } = await removeByokKey();
+    setByokSaving(false);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setByokStatus(data);
+    toast.success("Your API key was removed.");
+  }
 
   async function update(patch: Partial<AppSettings>) {
     const next = { ...settings, ...patch };
@@ -92,12 +142,14 @@ export default function SettingsPage() {
             Defaults for new prompts, {user ? "synced to your account" : "saved locally in this browser"}.
           </p>
 
-          <div className="mt-8 flex items-start gap-2 rounded-lg border border-border bg-stone/50 px-4 py-3 text-xs text-muted-foreground">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            Running in <strong className="font-medium text-foreground">demo mode</strong> — no
-            AI provider is configured. Generation happens locally and never leaves your
-            browser.
-          </div>
+          {providerConfigured === false && (
+            <div className="mt-8 flex items-start gap-2 rounded-lg border border-border bg-stone/50 px-4 py-3 text-xs text-muted-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              Running in <strong className="font-medium text-foreground">demo mode</strong> — no
+              shared AI provider is configured. Generation happens locally and never leaves
+              your browser, unless you set your own key below.
+            </div>
+          )}
 
           {configured && (
             <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
@@ -128,17 +180,98 @@ export default function SettingsPage() {
             </section>
           )}
 
+          {user && (
+            <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
+              <div>
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                  <KeyRound className="h-3.5 w-3.5" /> Your own AI provider key
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Optional. When set, your generations use your own account with the provider
+                  below instead of SignalPrompt&apos;s shared one. The key is encrypted and never
+                  shown again after you save it.
+                </p>
+              </div>
+
+              {byokLoading ? (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking…
+                </p>
+              ) : (
+                <>
+                  {byokStatus?.provider && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-stone/50 px-3 py-2">
+                      <p className="text-sm text-foreground">
+                        Using your {byokStatus.provider === "anthropic" ? "Anthropic" : "Ollama"} key,
+                        ending in <span className="font-mono">{byokStatus.last4}</span>
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={byokSaving}
+                        onClick={handleRemoveByokKey}
+                        className="shrink-0 gap-1.5 text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove
+                      </Button>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="byok-provider">Provider</Label>
+                    <Select
+                      value={byokProvider}
+                      onValueChange={(v) => setByokProvider(v as ByokProviderId)}
+                    >
+                      <SelectTrigger id="byok-provider" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="anthropic">Anthropic</SelectItem>
+                        <SelectItem value="ollama">Ollama Cloud</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="byok-key">
+                      {byokStatus?.provider ? "Replace API key" : "API key"}
+                    </Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="byok-key"
+                        type="password"
+                        autoComplete="off"
+                        placeholder="sk-… or your Ollama key"
+                        value={byokKeyInput}
+                        onChange={(e) => setByokKeyInput(e.target.value)}
+                      />
+                      <Button
+                        onClick={handleSaveByokKey}
+                        disabled={byokSaving || byokKeyInput.trim().length === 0}
+                        className="shrink-0"
+                      >
+                        {byokSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
           <section className="mt-6 space-y-6 rounded-xl border border-border bg-card p-6">
             <h2 className="text-sm font-semibold text-foreground">Defaults</h2>
 
             <div className="space-y-1.5">
-              <Label>Default target model</Label>
+              <Label htmlFor="default-target-model">Default target model</Label>
               <Select
                 disabled={settingsLoading}
                 value={settings.defaultTargetModel}
                 onValueChange={(v) => update({ defaultTargetModel: v as AppSettings["defaultTargetModel"] })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="default-target-model" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -152,13 +285,13 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Default category</Label>
+              <Label htmlFor="default-category">Default category</Label>
               <Select
                 disabled={settingsLoading}
                 value={settings.defaultCategory}
                 onValueChange={(v) => update({ defaultCategory: v as AppSettings["defaultCategory"] })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="default-category" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -172,13 +305,13 @@ export default function SettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Default output detail</Label>
+              <Label htmlFor="default-detail">Default output detail</Label>
               <Select
                 disabled={settingsLoading}
                 value={settings.defaultDetail}
                 onValueChange={(v) => update({ defaultDetail: v as AppSettings["defaultDetail"] })}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="default-detail" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -195,9 +328,9 @@ export default function SettingsPage() {
           <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
             <h2 className="text-sm font-semibold text-foreground">Appearance</h2>
             <div className="space-y-1.5">
-              <Label>Theme</Label>
+              <Label htmlFor="theme">Theme</Label>
               <Select value={mounted ? (theme ?? "system") : "system"} onValueChange={setTheme}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="theme" className="w-full">
                   <SelectValue placeholder="System" />
                 </SelectTrigger>
                 <SelectContent>

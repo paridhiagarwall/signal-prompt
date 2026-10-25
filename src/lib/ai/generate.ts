@@ -17,7 +17,7 @@ import {
   type PromptConfig,
   type PromptSection,
 } from "@/lib/prompt-engine";
-import { ProviderError, getConfiguredProvider } from "./provider";
+import { ProviderError, getConfiguredProvider, type ProviderOverride } from "./provider";
 
 /** Combined character budget for source material sent to the provider — keeps
  * requests (and cost) bounded regardless of how much a user pastes in. */
@@ -114,8 +114,11 @@ function parseSections(markdown: string): PromptSection[] {
   return sections;
 }
 
-export async function generateWithAI(options: GenerateWithAIOptions): Promise<GeneratedPrompt> {
-  const provider = getConfiguredProvider();
+export async function generateWithAI(
+  options: GenerateWithAIOptions,
+  providerOverride?: ProviderOverride | null
+): Promise<GeneratedPrompt> {
+  const provider = getConfiguredProvider(providerOverride);
   if (!provider) {
     throw new ProviderError("not_configured", "No AI provider is configured.");
   }
