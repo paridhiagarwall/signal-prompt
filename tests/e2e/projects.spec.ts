@@ -19,7 +19,6 @@ test.describe("projects (guest/local mode)", () => {
     // top-level project list first.
     await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    await expect(page.getByRole("button", { name: "All prompts (1)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Ungrouped (1)" })).toBeVisible();
 
     // Create a project via the manage-projects dialog (reachable from the
@@ -32,8 +31,8 @@ test.describe("projects (guest/local mode)", () => {
     await expect(manageDialog.getByText(projectName, { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // Drill into "All prompts" to move the saved prompt into the new project.
-    await page.getByRole("button", { name: "All prompts (1)" }).click();
+    // Drill into "Ungrouped" to move the saved prompt into the new project.
+    await page.getByRole("button", { name: "Ungrouped (1)" }).click();
     const row = page.locator("li", { hasText: objective });
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();

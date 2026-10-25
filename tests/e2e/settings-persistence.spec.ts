@@ -62,7 +62,7 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
     await page.goto("/app/history");
-    await page.getByRole("button", { name: /^All prompts/ }).click();
+    await page.getByRole("button", { name: /^Ungrouped/ }).click();
     await expect(page.locator("li", { hasText: objective })).toBeVisible();
 
     await page.goto("/settings");

@@ -30,7 +30,7 @@ test.describe("version history (guest/local mode)", () => {
 
     await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    await page.getByRole("button", { name: /^All prompts/ }).click();
+    await page.getByRole("button", { name: /^Ungrouped/ }).click();
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
@@ -79,7 +79,7 @@ test.describe("version history (guest/local mode)", () => {
     }
 
     await page.getByRole("link", { name: "My projects" }).click();
-    await page.getByRole("button", { name: /^All prompts/ }).click();
+    await page.getByRole("button", { name: /^Ungrouped/ }).click();
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
     await page.getByRole("menuitem", { name: "Version history" }).click();

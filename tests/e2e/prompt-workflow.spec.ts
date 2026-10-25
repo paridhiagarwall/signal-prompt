@@ -91,9 +91,9 @@ test.describe("prompt workspace (demo mode)", () => {
 
     await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    // My projects > list of projects > sublist of prompts — drill into
-    // "All prompts" before the saved row is reachable.
-    await page.getByRole("button", { name: /^All prompts/ }).click();
+    // My projects > list of projects > sublist of prompts — the prompt has
+    // no project yet, so it's reachable under "Ungrouped".
+    await page.getByRole("button", { name: /^Ungrouped/ }).click();
     await page.locator("li", { hasText: objective }).getByRole("button").first().click();
 
     await expect(page).toHaveURL(/\/app$/);
