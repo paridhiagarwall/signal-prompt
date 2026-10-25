@@ -104,14 +104,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   generate: async () => {
     set({ isGenerating: true, lastNotice: null });
     const { objective, sources, config, selectedProjectId } = get();
-    // Tries the configured AI provider first (server-side, see lib/generation.ts);
-    // falls back to the deterministic demo engine if unconfigured or it fails.
-    const { result, notice } = await generatePrompt({ objective, sources, config });
-    set({
-      result: { ...result, projectId: selectedProjectId },
-      isGenerating: false,
-      lastNotice: notice,
-    });
+    try {
+      // Tries the configured AI provider first (server-side, see lib/generation.ts);
+      // falls back to the deterministic demo engine if unconfigured or it fails.
+      const { result, notice } = await generatePrompt({ objective, sources, config });
+      set({
+        result: { ...result, projectId: selectedProjectId },
+        isGenerating: false,
+        lastNotice: notice,
+      });
+    } catch {
+      // A network failure (e.g. the connection drops mid-request) rejects the
+      // Server Action call itself, before generatePrompt() ever gets to its own
+      // try/catch around provider errors. Without this, isGenerating would
+      // stay true forever — the button stuck disabled, no way to retry short
+      // of a page reload.
+      set({
+        isGenerating: false,
+        lastNotice: { type: "error", message: "Couldn't reach the server. Check your connection and try again." },
+      });
+    }
   },
 
   clearNotice: () => set({ lastNotice: null }),
