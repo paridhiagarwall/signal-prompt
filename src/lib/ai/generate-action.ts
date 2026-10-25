@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { generateWithAI, type GenerateWithAIOptions } from "./generate";
-import { ProviderError, type ProviderErrorKind } from "./provider";
+import { ProviderError, isProviderConfigured, type ProviderErrorKind } from "./provider";
 import { checkRateLimit } from "./rate-limit";
 import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -22,6 +22,16 @@ async function requesterKey(): Promise<string> {
 }
 
 export async function generateWithProviderAction(options: GenerateWithAIOptions): Promise<GenerationOutcome> {
+  // Rate limiting exists to protect the paid provider's quota — it must never
+  // apply to demo mode, which makes no provider call at all. Resolve whether a
+  // real provider is actually in play (shared key or the user's own BYOK key)
+  // before touching the limiter, so demo-mode users can never be told "the AI
+  // provider's rate limit was hit" when no AI provider was ever involved.
+  const override = isSupabaseConfigured() ? await resolveByokOverride() : null;
+  if (!override && !isProviderConfigured()) {
+    return { ok: false, kind: "not_configured", message: "No AI provider is configured." };
+  }
+
   const key = await requesterKey();
   const limit = checkRateLimit(key);
   if (!limit.allowed) {
@@ -34,7 +44,6 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
   }
 
   try {
-    const override = isSupabaseConfigured() ? await resolveByokOverride() : null;
     const prompt = await generateWithAI(options, override);
     return { ok: true, prompt };
   } catch (err) {
