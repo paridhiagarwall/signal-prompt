@@ -42,12 +42,12 @@ test.describe("project memory (guest/local mode)", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    await page.getByRole("link", { name: "My prompts", exact: true }).click();
+    await page.getByRole("link", { name: "My projects", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    // My prompts groups by project — the prompt lands under a
-    // "<project name> (1)" section instead of carrying a per-row badge.
-    const projectGroup = page.locator("section", { has: page.getByRole("button", { name: `${projectName} (1)` }) });
-    await expect(projectGroup.locator("li", { hasText: "Write a product announcement" })).toBeVisible();
+    // My projects > list of projects > sublist of prompts — the prompt
+    // lands in its own project's card, reachable by drilling into it.
+    await page.getByRole("button", { name: `${projectName} (1)` }).click();
+    await expect(page.locator("li", { hasText: "Write a product announcement" })).toBeVisible();
   });
 
   test("switching projects swaps which facts are included, and clearing the project removes them", async ({

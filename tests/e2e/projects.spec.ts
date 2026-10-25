@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("projects (guest/local mode)", () => {
-  test("create a project, move a prompt into it (grouped under its own section), then delete it (ungrouping, not deleting, the prompt)", async ({
+  test("create a project, move a prompt into it, then delete it (ungrouping, not deleting, the prompt)", async ({
     page,
     isMobile,
   }) => {
@@ -15,13 +15,15 @@ test.describe("projects (guest/local mode)", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByText("Saved to My prompts.")).toBeVisible();
 
-    await page.getByRole("link", { name: "My prompts" }).click();
+    // My projects > list of projects > sublist of prompts: land on the
+    // top-level project list first.
+    await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
+    await expect(page.getByRole("button", { name: "All prompts (1)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Ungrouped (1)" })).toBeVisible();
 
-    const row = page.locator("li", { hasText: objective });
-    await expect(row).toBeVisible();
-
-    // Create a project via the manage-projects dialog.
+    // Create a project via the manage-projects dialog (reachable from the
+    // top-level list).
     await page.getByRole("button", { name: "Manage projects" }).click();
     const projectName = `Marketing ${Date.now()}`;
     const manageDialog = page.getByRole("dialog");
@@ -30,8 +32,10 @@ test.describe("projects (guest/local mode)", () => {
     await expect(manageDialog.getByText(projectName, { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // Move the saved prompt into it — My prompts groups by project, so the
-    // row now lives under a "<project name> (1)" section instead of a flat list.
+    // Drill into "All prompts" to move the saved prompt into the new project.
+    await page.getByRole("button", { name: "All prompts (1)" }).click();
+    const row = page.locator("li", { hasText: objective });
+    await expect(row).toBeVisible();
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
     await page.getByRole("menuitem", { name: "Move to project" }).click();
     await page.getByRole("dialog").getByRole("combobox").click();
@@ -39,30 +43,30 @@ test.describe("projects (guest/local mode)", () => {
     await page.getByRole("button", { name: "Move" }).click();
     await expect(page.getByText(`Moved to "${projectName}".`)).toBeVisible();
 
-    const projectGroup = page.locator("section", { has: page.getByRole("button", { name: `${projectName} (1)` }) });
-    await expect(projectGroup).toBeVisible();
-    await expect(projectGroup.locator("li", { hasText: objective })).toBeVisible();
-    // With every prompt grouped, the "Ungrouped" section — having nothing
-    // left in it — doesn't render at all.
+    // Back to the project list: the prompt moved out of Ungrouped (now
+    // empty, so hidden) and into its own project card.
+    await page.getByRole("button", { name: "My projects" }).click();
+    await expect(page.getByRole("button", { name: `${projectName} (1)` })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Ungrouped/ })).not.toBeVisible();
 
-    // Collapsing the group hides its prompts without losing them.
-    await page.getByRole("button", { name: `${projectName} (1)` }).click();
-    await expect(page.locator("li", { hasText: objective })).not.toBeVisible();
     await page.getByRole("button", { name: `${projectName} (1)` }).click();
     await expect(page.locator("li", { hasText: objective })).toBeVisible();
 
-    // Deleting the project ungroups the prompt instead of deleting it. With
-    // no projects left, the list falls back to a flat (header-less) view.
+    // Deleting the project ungroups the prompt instead of deleting it.
+    await page.getByRole("button", { name: "My projects" }).click();
     await page.getByRole("button", { name: "Manage projects" }).click();
     await page.getByRole("button", { name: `Delete ${projectName}` }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText("Project deleted. Its prompts are now ungrouped.")).toBeVisible();
+    // The deleted project's row (and its focused "Delete" button) just left
+    // the DOM, which can leave focus nowhere in particular — click the
+    // dialog's own Close button rather than relying on Escape reaching it.
+    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
-    await expect(page.locator("li", { hasText: objective })).toBeVisible();
-    // The project itself is gone, so no group section for it can remain —
-    // scoped to a button role to avoid matching the (still-present) toast text.
     await expect(page.getByRole("button", { name: new RegExp(`^${projectName} \\(`) })).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "Ungrouped (1)" })).toBeVisible();
+    await page.getByRole("button", { name: "Ungrouped (1)" }).click();
+    await expect(page.locator("li", { hasText: objective })).toBeVisible();
   });
 
   test("renaming a project via inline edit (Enter and blur both commit) updates it everywhere it's shown", async ({

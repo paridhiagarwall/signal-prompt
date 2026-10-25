@@ -75,7 +75,7 @@ test.describe("prompt workspace (demo mode)", () => {
     }).toPass();
   });
 
-  test("save persists the prompt and it reopens from My prompts with the same content", async ({ page, isMobile }) => {
+  test("save persists the prompt and it reopens from My projects with the same content", async ({ page, isMobile }) => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const objective = `Save-reopen smoke test ${Date.now()}`;
     await page.goto("/app");
@@ -89,8 +89,11 @@ test.describe("prompt workspace (demo mode)", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByText("Saved to My prompts.")).toBeVisible();
 
-    await page.getByRole("link", { name: "My prompts" }).click();
+    await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
+    // My projects > list of projects > sublist of prompts — drill into
+    // "All prompts" before the saved row is reachable.
+    await page.getByRole("button", { name: /^All prompts/ }).click();
     await page.locator("li", { hasText: objective }).getByRole("button").first().click();
 
     await expect(page).toHaveURL(/\/app$/);
