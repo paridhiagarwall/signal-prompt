@@ -32,8 +32,8 @@ export function ConfigPanel() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-3">
+    <div className="@container space-y-5">
+      <div className="grid gap-4 @min-[480px]:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="target-model">Target model</Label>
           <Select
@@ -111,7 +111,7 @@ export function ConfigPanel() {
 
         {advancedOpen && (
           <div className="mt-4 space-y-5 rounded-xl border border-border bg-stone/40 p-4">
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 @min-[480px]:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="audience">Intended audience</Label>
                 <Input
@@ -162,7 +162,7 @@ export function ConfigPanel() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 @min-[640px]:grid-cols-3">
               <ToggleRow
                 label="Include edge cases"
                 checked={config.includeEdgeCases}
