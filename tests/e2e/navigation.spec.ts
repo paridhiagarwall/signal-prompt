@@ -59,6 +59,24 @@ test.describe("navigation", () => {
     await expect(page.getByText("Debug an application")).not.toBeVisible();
   });
 
+  test("signed-out header offers sign up, not direct workspace access", async ({ page, isMobile }) => {
+    test.skip(isMobile, "desktop header CTAs are covered here; mobile menu uses the same gating logic");
+    await page.goto("/");
+
+    await expect(page.getByRole("link", { name: "Start creating" })).toHaveCount(0);
+    await page.getByRole("link", { name: "Sign up", exact: true }).first().click();
+    await expect(page).toHaveURL(/\/signup$/);
+  });
+
+  test("signed-out visitor using a template is sent to sign up first, not straight into the workspace", async ({
+    page,
+  }) => {
+    await page.goto("/templates");
+
+    await page.getByRole("link", { name: "Use template" }).first().click();
+    await expect(page).toHaveURL(/\/signup\?next=/);
+  });
+
   test("sign-in page is reachable and shows a real form (or an honest not-configured state)", async ({ page }) => {
     await page.goto("/login");
     const hasForm = await page.getByLabel("Email").isVisible().catch(() => false);

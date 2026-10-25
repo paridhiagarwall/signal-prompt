@@ -64,7 +64,7 @@ export function SiteHeader() {
                 <Link href="/login">Sign in</Link>
               </Button>
               <Button asChild>
-                <Link href="/app">Start creating</Link>
+                <Link href="/signup">Sign up</Link>
               </Button>
             </>
           )}
@@ -115,8 +115,8 @@ export function SiteHeader() {
                       </Link>
                     </Button>
                     <Button asChild>
-                      <Link href="/app" onClick={() => setOpen(false)}>
-                        Start creating
+                      <Link href="/signup" onClick={() => setOpen(false)}>
+                        Sign up
                       </Link>
                     </Button>
                   </>
