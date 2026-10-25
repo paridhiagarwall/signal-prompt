@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
@@ -44,7 +43,6 @@ import {
 import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
 
 export default function SettingsPage() {
-  const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { user, loading: authLoading, configured } = useAuth();
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -139,8 +137,11 @@ export default function SettingsPage() {
 
   async function handleSignOut() {
     await signOut();
-    router.push("/");
-    router.refresh();
+    // Full navigation, not router.push() — see app-sidebar.tsx's handleSignOut
+    // for why: the browser's own Supabase client (AuthProvider) needs a real
+    // page load to notice the server-side session is actually gone.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional, see comment above
+    window.location.href = "/";
   }
 
   return (

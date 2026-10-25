@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,6 @@ function safeNext(value: string | null): string {
 }
 
 function SignUpFormInner() {
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -57,8 +56,11 @@ function SignUpFormInner() {
       setNeedsConfirmation(true);
       return;
     }
-    router.push(next);
-    router.refresh();
+    // A full navigation, not router.push() — see sign-in-form.tsx for why:
+    // the session was created server-side, so the browser's own Supabase
+    // client (AuthProvider, root layout, never remounts on a client-side
+    // route change) needs a real page load to see it.
+    window.location.href = next;
   }
 
   if (needsConfirmation) {
