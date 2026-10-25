@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { BRAND_TAGLINE } from "@/lib/brand";
+import { useAuth } from "@/components/auth/auth-provider";
 
 const COLUMNS = [
   {
@@ -31,6 +34,13 @@ const COLUMNS = [
 ];
 
 export function SiteFooter() {
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
+
+  // A signed-in visitor is using the app, not browsing marketing — the
+  // footer's nav/legal content doesn't apply to them anymore.
+  if (signedIn) return null;
+
   return (
     <footer className="border-t border-border bg-stone/60">
       <div className="mx-auto max-w-6xl px-5 py-14">
