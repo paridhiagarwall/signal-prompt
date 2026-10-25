@@ -12,6 +12,15 @@ const AUTH_BASE_URL = `http://localhost:${AUTH_PORT}`;
 // local/CI-default runs use the webServer below and never see this header.
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
+// Only meaningful against the local/CI webServer below, never a real deployment —
+// restores guest access to /app and /settings for this suite's product-feature
+// tests (see isE2ETestBypassActive() in src/lib/supabase/proxy.ts). Must never be
+// sent toward a real deployment, so it's omitted entirely when PLAYWRIGHT_BASE_URL
+// is set (production/preview smoke runs).
+const e2eBypassHeader: Record<string, string> = process.env.PLAYWRIGHT_BASE_URL
+  ? {}
+  : { "x-e2e-bypass-auth": "1" };
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -26,11 +35,14 @@ export default defineConfig({
     // reducedMotion="user") jumps straight to each animation's end state
     // under this, so tests never race a fade/stagger transition.
     reducedMotion: "reduce",
-    ...(bypassSecret
-      ? { extraHTTPHeaders: { "x-vercel-protection-bypass": bypassSecret } }
-      : {}),
+    extraHTTPHeaders: {
+      ...e2eBypassHeader,
+      ...(bypassSecret ? { "x-vercel-protection-bypass": bypassSecret } : {}),
+    },
   },
   projects: [
+    // navigation.spec.ts's own gating tests override x-e2e-bypass-auth to "0"
+    // per-test to verify the real redirect behavior instead of this default.
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
     // Only run against a local build — no auth test run against a real deployment.
@@ -70,6 +82,13 @@ export default defineConfig({
             // environments. Force both to match CI exactly.
             NEXT_PUBLIC_SUPABASE_URL: "",
             NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+            // Lets this suite's existing guest-mode product coverage (generation,
+            // settings, version history, projects, resilience, accessibility — see
+            // src/lib/supabase/proxy.ts) reach /app and /settings without a real
+            // Supabase session. Scoped to only this local/CI test server — see
+            // isE2ETestBypassActive()'s doc comment for why it can't reach a real
+            // deployment.
+            E2E_TEST_BYPASS_AUTH: "1",
           },
         },
         {

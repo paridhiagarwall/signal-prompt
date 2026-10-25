@@ -11,11 +11,11 @@ const TIERS = [
     name: "Free",
     price: "$0",
     period: "forever",
-    description: "Try the full workspace in demo mode, no account required.",
+    description: "Create a free account to use the full workspace.",
     features: [
-      "Unlimited demo-mode generations",
+      "Unlimited generations",
       "All target models & categories",
-      "Device-local prompt library",
+      "Prompt library synced to your account",
       "Template gallery",
     ],
     cta: "Start creating",
@@ -78,8 +78,8 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
               Proposed pricing
             </h2>
             <p className="mt-3 text-muted-foreground">
-              These plans are proposed and not yet billable — the app currently runs
-              fully in demo mode, free, with local persistence.
+              These plans are proposed and not yet billable — every feature is free to use
+              today with a signed-in account.
             </p>
           </div>
         )}

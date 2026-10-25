@@ -25,11 +25,9 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
               <p className="text-sm font-medium text-foreground">Accounts aren&apos;t configured</p>
               <p className="text-xs text-muted-foreground">
                 This deployment has no Supabase project connected, so sign-in is unavailable.
-                You can still use SignalPrompt in demo mode — saved prompts stay in this browser.
+                Every SignalPrompt feature requires an account — ask whoever runs this
+                deployment to finish that setup.
               </p>
-              <Link href="/app" className="text-sm font-medium text-primary">
-                Continue in demo mode
-              </Link>
             </div>
           )}
         </div>

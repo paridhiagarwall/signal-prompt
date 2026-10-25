@@ -9,9 +9,11 @@ test.describe("navigation", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "Your ideas, understood by AI." })).toBeVisible();
 
+    // The workspace requires a signed-in account — the hero's primary CTA sends
+    // a signed-out visitor to sign up first (with next= back to /app), not
+    // straight into the workspace.
     await page.getByRole("link", { name: "Turn your idea into a prompt" }).first().click();
-    await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("heading", { name: "New prompt" })).toBeVisible();
+    await expect(page).toHaveURL(/\/signup\?next=/);
 
     expect(errors, `Unexpected page errors: ${errors.join("; ")}`).toEqual([]);
   });
@@ -101,14 +103,14 @@ test.describe("navigation", () => {
     const checks: Array<{ href: string; expectHeading: RegExp | string }> = [
       { href: "/templates", expectHeading: "Templates" },
       { href: "/pricing", expectHeading: "Pricing" },
-      { href: "/app", expectHeading: "New prompt" },
-      { href: "/settings", expectHeading: "Settings" },
     ];
     for (const { href, expectHeading } of checks) {
       const response = await page.goto(href);
       expect(response?.ok(), `${href} should respond 2xx`).toBeTruthy();
       await expect(page.getByRole("heading", { level: 1, name: expectHeading })).toBeVisible();
     }
+    // /app and /settings require a signed-in account now — covered in the
+    // "requires sign-in" describe block below, not here.
 
     await page.goto("/");
     // The footer repeats Features/Targets/FAQ but not "How it works" — not a
@@ -135,55 +137,29 @@ test.describe("navigation", () => {
   });
 });
 
-test.describe("app shell navigation", () => {
-  test("every sidebar item navigates and marks itself active; guest badge is honest", async ({ page, isMobile }) => {
-    test.skip(isMobile, "sidebar is desktop-only; mobile nav covered separately below");
-    await page.goto("/app");
+test.describe("app shell requires sign-in", () => {
+  // Every other test in this file (and the rest of tests/e2e) runs with the
+  // default x-e2e-bypass-auth: "1" header (see playwright.config.ts), which
+  // restores guest access to /app and /settings for product-feature testing.
+  // These tests specifically turn that off to verify the real gate. This
+  // project always runs with Supabase deliberately unconfigured (see
+  // playwright.config.ts), so the proxy's "accounts required" branch is what's
+  // reachable here — the "configured, no session -> /login?next=" and
+  // 1-hour-expiry branches are unit-tested directly in
+  // src/lib/supabase/proxy.test.ts instead, since reaching them for real would
+  // need a genuine Supabase session (deliberately not faked in browser e2e —
+  // see auth-forms.spec.ts's history: mocking a Supabase session incorrectly
+  // once caused tests to hit real production Supabase).
+  test.use({ extraHTTPHeaders: { "x-e2e-bypass-auth": "0" } });
 
-    await expect(page.getByText("Guest workspace")).toBeVisible();
-    await expect(page.getByText("Saved locally · Demo mode")).toBeVisible();
-
-    // My prompts / Usage / New prompt all stay inside the /app/* shell (the
-    // sidebar persists and marks itself active). Settings and Templates are
-    // standalone public pages (src/app/settings, src/app/templates — siblings
-    // of src/app/app, not children of it) that drop the sidebar entirely, by
-    // design, so they're checked separately below without an aria-current assertion.
-    const inShellItems: Array<{ name: string; url: RegExp }> = [
-      { name: "My prompts", url: /\/app\/history$/ },
-      { name: "Usage", url: /\/app\/usage$/ },
-      { name: "New prompt", url: /\/app$/ },
-    ];
-    for (const { name, url } of inShellItems) {
-      await page.getByRole("link", { name, exact: true }).click();
-      await expect(page).toHaveURL(url);
-      await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
-    }
-
-    await page.getByRole("link", { name: "Settings", exact: true }).click();
-    await expect(page).toHaveURL(/\/settings$/);
-  });
-
-  test("mobile nav sheet opens, lists every item, and closes after navigating", async ({ page, isMobile }) => {
-    test.skip(!isMobile, "desktop uses the visible sidebar instead");
-    await page.goto("/app");
-
-    await page.getByRole("button", { name: "Open navigation" }).click();
-    const sheet = page.getByRole("dialog");
-    await expect(sheet).toBeVisible();
-    for (const label of ["New prompt", "My prompts", "Templates", "Usage", "Settings"]) {
-      await expect(sheet.getByRole("link", { name: label, exact: true })).toBeVisible();
-    }
-
-    await sheet.getByRole("link", { name: "Usage", exact: true }).click();
-    await expect(page).toHaveURL(/\/app\/usage$/);
-    await expect(sheet).not.toBeVisible();
-  });
-
-  test("direct URL access to every app-shell route works for a guest, no auth redirect", async ({ page }) => {
-    for (const path of ["/app", "/app/history", "/app/usage", "/settings"]) {
+  for (const path of ["/app", "/app/history", "/app/usage", "/settings"]) {
+    test(`direct access to ${path} without accounts configured redirects to /accounts-required`, async ({
+      page,
+    }) => {
       const response = await page.goto(path);
-      expect(response?.ok(), `${path} should respond 2xx for a guest`).toBeTruthy();
-      await expect(page).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}$`));
-    }
-  });
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveURL(/\/accounts-required$/);
+      await expect(page.getByRole("heading", { name: "Accounts required" })).toBeVisible();
+    });
+  }
 });

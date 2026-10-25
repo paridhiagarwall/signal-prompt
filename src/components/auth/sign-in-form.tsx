@@ -17,7 +17,9 @@ function safeNext(value: string | null): string {
 
 function SignInFormInner() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const searchParams = useSearchParams();
+  const next = safeNext(searchParams.get("next"));
+  const sessionExpired = searchParams.get("reason") === "session_expired";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +53,11 @@ function SignInFormInner() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {sessionExpired && (
+        <p className="rounded-lg border border-border bg-stone/50 px-3 py-2 text-xs text-muted-foreground">
+          Your session timed out after an hour. Sign in again to continue.
+        </p>
+      )}
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input

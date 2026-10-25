@@ -40,7 +40,7 @@ export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const reset = useWorkspaceStore((s) => s.reset);
-  const { user, configured } = useAuth();
+  const { user, loading } = useAuth();
 
   async function handleSignOut() {
     await signOut();
@@ -83,7 +83,15 @@ export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </nav>
 
       <div className="border-t border-sidebar-border px-4 py-4">
-        {user ? (
+        {!user && loading ? (
+          <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
+            <span className="h-7 w-7 shrink-0 animate-pulse rounded-full bg-sidebar-accent" />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <span className="block h-2.5 w-24 animate-pulse rounded bg-sidebar-accent" />
+              <span className="block h-2 w-16 animate-pulse rounded bg-sidebar-accent" />
+            </div>
+          </div>
+        ) : user ? (
           <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
               {(user.email ?? "?").charAt(0).toUpperCase()}
@@ -119,23 +127,20 @@ export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </AlertDialog>
           </div>
         ) : (
+          // Every /app route requires a signed-in user (enforced in src/lib/supabase/proxy.ts),
+          // so this should never render in practice — kept only as an honest fallback rather
+          // than silently showing stale "signed in" UI if auth state is ever lost client-side.
           <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-              G
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-sidebar-foreground">Guest workspace</p>
-              <p className="truncate text-[11px] text-sidebar-foreground/60">Saved locally · Demo mode</p>
-            </div>
-            {configured && (
+            <p className="text-xs text-sidebar-foreground/70">
+              Session ended.{" "}
               <Link
                 href="/login"
                 onClick={() => onNavigate?.()}
-                className="shrink-0 text-xs font-medium text-primary"
+                className="font-medium text-primary"
               >
                 Sign in
               </Link>
-            )}
+            </p>
           </div>
         )}
       </div>

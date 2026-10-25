@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isSupabaseConfigured, SESSION_COOKIE, SESSION_LIMIT_MS } from "@/lib/supabase/config";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
 
 /** See sign-in/route.ts for why this is a Route Handler, not a Server Action. */
@@ -26,5 +26,15 @@ export async function POST(request: Request): Promise<NextResponse<AuthResult>> 
 
   // When email confirmation is required, Supabase returns a user with no active session.
   const needsEmailConfirmation = Boolean(data.user) && !data.session;
-  return NextResponse.json({ error: null, needsEmailConfirmation });
+  const response = NextResponse.json<AuthResult>({ error: null, needsEmailConfirmation });
+  if (!needsEmailConfirmation) {
+    response.cookies.set(SESSION_COOKIE, Date.now().toString(), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: SESSION_LIMIT_MS / 1000,
+    });
+  }
+  return response;
 }

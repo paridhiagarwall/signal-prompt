@@ -1,7 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { createClient } from "./server";
-import { isSupabaseConfigured } from "./config";
+import { isSupabaseConfigured, SESSION_COOKIE } from "./config";
 
 export interface AuthResult {
   error: string | null;
@@ -17,6 +18,8 @@ export async function signOut(): Promise<AuthResult> {
   if (!isSupabaseConfigured()) return { error: null };
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE);
   if (error) return { error: error.message };
   return { error: null };
 }

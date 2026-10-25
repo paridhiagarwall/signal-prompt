@@ -1,7 +1,7 @@
 const FAQS = [
   {
     q: "Do I need an account to try it?",
-    a: "No. Open the workspace and generate prompts in demo mode right away. Saved prompts live in your browser's local storage on that device.",
+    a: "Yes. Every feature — the workspace, templates, and settings — requires a free, signed-in account. Sessions time out automatically after an hour and need signing back in.",
   },
   {
     q: "Does SignalPrompt actually call Claude, ChatGPT, or other models?",
@@ -13,7 +13,7 @@ const FAQS = [
   },
   {
     q: "Is my saved prompt library synced across devices?",
-    a: "Not yet in this build — saved prompts are stored locally in your browser, not in the cloud. Cloud sync would require a configured account and database.",
+    a: "Yes — since every account is signed in, saved prompts, versions, and templates sync to your account and follow you across devices.",
   },
   {
     q: "Is SignalPrompt affiliated with Anthropic, OpenAI, or Meta?",

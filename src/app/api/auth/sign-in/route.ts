@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isSupabaseConfigured, SESSION_COOKIE, SESSION_LIMIT_MS } from "@/lib/supabase/config";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
 
 /**
@@ -31,5 +31,14 @@ export async function POST(request: Request): Promise<NextResponse<AuthResult>> 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return NextResponse.json({ error: error.message });
-  return NextResponse.json({ error: null });
+
+  const response = NextResponse.json<AuthResult>({ error: null });
+  response.cookies.set(SESSION_COOKIE, Date.now().toString(), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_LIMIT_MS / 1000,
+  });
+  return response;
 }
