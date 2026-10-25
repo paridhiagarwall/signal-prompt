@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote } from "lucide-react";
+import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote, Import } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,13 @@ import { Label } from "@/components/ui/label";
 import { FileDropZone } from "@/components/app/file-drop-zone";
 import { SourceList } from "@/components/app/source-list";
 import type { InputSourceType } from "@/lib/prompt-engine";
+import { parseSessionImport } from "@/lib/session-import";
 import { useWorkspaceStore } from "@/store/workspace-store";
 
-const TABS: { value: InputSourceType; label: string; icon: typeof Mic }[] = [
+const TABS: { value: InputSourceType | "session-import"; label: string; icon: typeof Mic }[] = [
   { value: "text", label: "Notes", icon: FileText },
   { value: "transcript", label: "Transcript", icon: MessageSquareQuote },
+  { value: "session-import", label: "Import session", icon: Import },
   { value: "audio", label: "Audio", icon: Mic },
   { value: "image", label: "Screenshot", icon: ImageIcon },
   { value: "document", label: "Document", icon: FileUp },
@@ -73,6 +75,9 @@ export function InputPanel() {
               type="transcript"
               placeholder="Paste a meeting transcript or minutes of meeting…"
             />
+          </TabsContent>
+          <TabsContent value="session-import" className="mt-4">
+            <SessionImportForm />
           </TabsContent>
           <TabsContent value="audio" className="mt-4">
             <FileSourceForm
@@ -151,6 +156,90 @@ function TextSourceForm({ type, placeholder }: { type: InputSourceType; placehol
       <Button type="button" size="sm" onClick={handleAdd}>
         Add source
       </Button>
+    </div>
+  );
+}
+
+const FORMAT_LABELS: Record<string, string> = {
+  "message-array": "chat export",
+  "chatgpt-mapping": "ChatGPT export",
+  "plain-text": "plain text",
+};
+
+function SessionImportForm() {
+  const [value, setValue] = useState("");
+  const [fileName, setFileName] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const addSource = useWorkspaceStore((s) => s.addSource);
+
+  function handleFile(file: File) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      setValue(typeof reader.result === "string" ? reader.result : "");
+      setFileName(file.name);
+    };
+    reader.onerror = () => toast.error("Couldn't read that file.");
+    reader.readAsText(file);
+  }
+
+  function handleAdd() {
+    const result = parseSessionImport(value);
+    if ("error" in result) {
+      toast.error(result.error);
+      return;
+    }
+    const count = useWorkspaceStore.getState().sources.filter((s) => s.type === "transcript").length + 1;
+    const label = fileName ?? `Imported session ${count}`;
+    addSource(
+      "transcript",
+      label,
+      result.text,
+      fileName ? { name: fileName, size: new Blob([value]).size } : undefined
+    );
+    setValue("");
+    setFileName(null);
+    toast.success(
+      result.messageCount > 0
+        ? `Imported ${result.messageCount} messages (${FORMAT_LABELS[result.format]}).`
+        : `Imported as ${FORMAT_LABELS[result.format]}.`
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        Paste an exported chat session (ChatGPT&apos;s conversations.json, a JSON array of
+        messages, or just the copied conversation text) — it&apos;s cleaned up into a readable
+        transcript automatically.
+      </p>
+      <Textarea
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setFileName(null);
+        }}
+        placeholder="Paste JSON or plain conversation text here…"
+        className="min-h-28 font-mono text-xs"
+      />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,.txt"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+          e.target.value = "";
+        }}
+      />
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+          Choose file (.json, .txt)
+        </Button>
+        <Button type="button" size="sm" onClick={handleAdd}>
+          Add source
+        </Button>
+      </div>
     </div>
   );
 }

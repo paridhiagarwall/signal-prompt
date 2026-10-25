@@ -83,6 +83,10 @@ the Server Action that calls the provider, and overrides the shared
 - `src/lib/prompt-engine/` — provider-independent generation engine: context
   normalization, category profiles, target-model adaptation, assembly,
   validation. Pure functions, unit-tested.
+- `src/lib/session-import.ts` — parses a pasted/uploaded AI chat session
+  export (ChatGPT's `conversations.json`, a generic `[{role, content}]`
+  array, or a plain pasted conversation) into clean transcript text, used by
+  the "Import session" source tab. Pure, unit-tested.
 - `src/lib/ai/` — the generation provider boundary (`provider.ts`) and the
   real-generation service built on it (`generate.ts`), reached only through
   `generate-action.ts` (a Server Action).
