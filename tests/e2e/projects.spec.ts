@@ -62,4 +62,58 @@ test.describe("projects (guest/local mode)", () => {
     await expect(page.locator("li", { hasText: objective })).toBeVisible();
     await expect(page.locator("li", { hasText: objective }).getByText(projectName)).not.toBeVisible();
   });
+
+  test("renaming a project via inline edit (Enter and blur both commit) updates it everywhere it's shown", async ({
+    page,
+  }) => {
+    await page.goto("/app/history");
+    await page.getByRole("button", { name: "Manage projects" }).click();
+    const manageDialog = page.getByRole("dialog");
+    const originalName = `Before rename ${Date.now()}`;
+    await manageDialog.getByPlaceholder("New project name…").fill(originalName);
+    await manageDialog.getByRole("button", { name: "Create project" }).click();
+    await expect(manageDialog.getByText(originalName, { exact: true })).toBeVisible();
+
+    // Commit via Enter.
+    const renamedViaEnter = `Renamed via Enter ${Date.now()}`;
+    await manageDialog.getByRole("button", { name: `Rename ${originalName}` }).click();
+    const renameInput = manageDialog.locator("input").last();
+    await renameInput.fill(renamedViaEnter);
+    await renameInput.press("Enter");
+    await expect(page.getByText("Project renamed.")).toBeVisible(); // toast renders outside the dialog
+    await expect(manageDialog.getByText(renamedViaEnter, { exact: true })).toBeVisible();
+
+    // Commit via blur (click elsewhere in the dialog).
+    const renamedViaBlur = `Renamed via blur ${Date.now()}`;
+    await manageDialog.getByRole("button", { name: `Rename ${renamedViaEnter}` }).click();
+    await manageDialog.locator("input").last().fill(renamedViaBlur);
+    await manageDialog.getByPlaceholder("New project name…").click(); // moves focus elsewhere -> blur
+    await expect(manageDialog.getByText(renamedViaBlur, { exact: true })).toBeVisible();
+
+    // The project filter Select reflects the final name too.
+    await page.keyboard.press("Escape");
+    const projectFilter = page.getByRole("combobox").nth(1);
+    await projectFilter.click();
+    await expect(page.getByRole("option", { name: renamedViaBlur })).toBeVisible();
+  });
+
+  test("many projects (6+) all appear in both the manage dialog and the filter select", async ({ page }) => {
+    await page.goto("/app/history");
+    await page.getByRole("button", { name: "Manage projects" }).click();
+    const manageDialog = page.getByRole("dialog");
+
+    const names = Array.from({ length: 6 }, (_, i) => `Bulk project ${i + 1} ${Date.now()}`);
+    for (const name of names) {
+      await manageDialog.getByPlaceholder("New project name…").fill(name);
+      await manageDialog.getByRole("button", { name: "Create project" }).click();
+      await expect(manageDialog.getByText(name, { exact: true })).toBeVisible();
+    }
+
+    await page.keyboard.press("Escape");
+    const projectFilter = page.getByRole("combobox").nth(1);
+    await projectFilter.click();
+    for (const name of names) {
+      await expect(page.getByRole("option", { name })).toBeVisible();
+    }
+  });
 });
