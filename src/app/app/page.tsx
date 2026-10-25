@@ -72,7 +72,7 @@ function WorkspaceInner() {
   const canGenerate = objective.trim().length > 0 || sources.length > 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-8 lg:py-10">
+    <div className="mx-auto max-w-6xl px-5 py-8 lg:py-10 2xl:max-w-[90rem]">
       <div className="mb-8">
         <h1 className="font-heading text-2xl text-foreground sm:text-3xl">New prompt</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
