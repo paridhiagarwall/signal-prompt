@@ -1,4 +1,4 @@
-import type { DetailLevel, PromptCategory, TargetModel } from "@/lib/prompt-engine";
+import type { DetailLevel, PromptCategory, ProviderId } from "@/lib/prompt-engine";
 
 export interface PromptTemplate {
   id: string;
@@ -6,7 +6,9 @@ export interface PromptTemplate {
   description: string;
   category: PromptCategory;
   audience: string;
-  supportedModels: TargetModel[];
+  /** Providers this template is especially well-suited for — coarse-grained,
+   * not the specific model (that's picked separately in the workspace). */
+  supportedModels: ProviderId[];
   preview: string;
   seedObjective: string;
   seedNotes: string;
@@ -20,7 +22,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Scope and build a marketing site plus core app shell for a SaaS product.",
     category: "website-development",
     audience: "Developers & founders",
-    supportedModels: ["claude-code", "claude", "chatgpt"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a senior product designer and frontend engineer. Build a responsive marketing site and app shell for [product name], including a homepage, pricing, and a signed-in workspace route.",
     seedObjective: "Build the marketing site and core app shell for our SaaS product.",
@@ -34,7 +36,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "A single, conversion-focused landing page for a launch or campaign.",
     category: "website-development",
     audience: "Marketers & founders",
-    supportedModels: ["claude", "chatgpt", "claude-code"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a conversion-focused frontend designer. Create a single landing page with a hero, three benefit sections, social proof, and one primary call to action.",
     seedObjective: "Create a landing page for our upcoming launch.",
@@ -48,7 +50,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Turn a feature idea into a structured product requirements document.",
     category: "prd",
     audience: "Product managers",
-    supportedModels: ["claude", "chatgpt", "other"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a senior product manager. Write a PRD covering the problem, goals, non-goals, requirements, and success metrics for [feature].",
     seedObjective: "Write a PRD for a new feature.",
@@ -62,7 +64,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Break a feature down into a backlog of well-formed stories.",
     category: "user-stories",
     audience: "Product managers & engineers",
-    supportedModels: ["claude", "chatgpt"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a product manager writing a backlog. Break [feature] into user stories, each with acceptance criteria in a given/when/then format.",
     seedObjective: "Break this feature into a backlog of user stories.",
@@ -76,7 +78,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Design and implement a data dashboard with the key metrics that matter.",
     category: "application-development",
     audience: "Developers & product teams",
-    supportedModels: ["claude-code", "claude"],
+    supportedModels: ["anthropic"],
     preview:
       "Act as a senior software engineer. Build a dashboard showing [key metrics], with filters, a responsive grid of charts, and sensible empty/loading states.",
     seedObjective: "Build a dashboard for our core product metrics.",
@@ -90,7 +92,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Turn a visual reference into implementation-ready UI requirements.",
     category: "ui-ux-design",
     audience: "Designers & frontend engineers",
-    supportedModels: ["claude-code", "claude"],
+    supportedModels: ["anthropic"],
     preview:
       "Act as a senior product designer. Describe the screenshot's layout, components, states, and spacing precisely enough for an engineer to implement it without seeing the image.",
     seedObjective: "Turn this screenshot into clear UI requirements for implementation.",
@@ -104,7 +106,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Turn meeting minutes into a concrete, assignable task list.",
     category: "application-development",
     audience: "Engineering managers",
-    supportedModels: ["claude", "chatgpt", "claude-code"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as an engineering lead. Read these meeting minutes and produce a prioritized task list, each task scoped to a single PR, with owners left as [unassigned].",
     seedObjective: "Turn these meeting minutes into a development task list.",
@@ -118,7 +120,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Structure an early idea into a one-page business plan.",
     category: "research-analysis",
     audience: "Founders",
-    supportedModels: ["claude", "chatgpt"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a startup advisor. Structure this idea into a one-page plan: problem, target customer, solution, business model, competition, and key risks.",
     seedObjective: "Turn this rough idea into a structured one-page business plan.",
@@ -132,7 +134,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Diagnose and fix a real bug with a reproducible failure.",
     category: "debugging-testing",
     audience: "Developers",
-    supportedModels: ["claude-code", "claude"],
+    supportedModels: ["anthropic"],
     preview:
       "Act as a senior engineer debugging a real issue. Reproduce the bug, find the root cause, fix it at the narrowest responsible layer, and add a test that proves it.",
     seedObjective: "Find and fix this bug.",
@@ -146,7 +148,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Design a test plan appropriate to the feature's risk profile.",
     category: "debugging-testing",
     audience: "Engineers & QA",
-    supportedModels: ["claude", "claude-code"],
+    supportedModels: ["anthropic"],
     preview:
       "Act as a senior engineer. Propose a testing strategy covering unit, integration, and edge-case coverage for [feature], prioritized by risk.",
     seedObjective: "Design a testing strategy for this feature.",
@@ -160,7 +162,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Scope a market research task with clear questions and evidence requirements.",
     category: "research-analysis",
     audience: "Founders & product teams",
-    supportedModels: ["claude", "chatgpt"],
+    supportedModels: ["anthropic", "openai"],
     preview:
       "Act as a research analyst. Research [market], answering: market size, key players, pricing norms, and the clearest gap for a new entrant.",
     seedObjective: "Research this market before we commit to building.",
@@ -174,7 +176,7 @@ export const TEMPLATES: PromptTemplate[] = [
     description: "Plan and execute a behavior-preserving refactor.",
     category: "application-development",
     audience: "Developers",
-    supportedModels: ["claude-code", "claude"],
+    supportedModels: ["anthropic"],
     preview:
       "Act as a senior engineer. Refactor [area of the codebase] without changing behavior. Inspect existing tests first, and add coverage before refactoring anything untested.",
     seedObjective: "Refactor this part of the codebase without changing behavior.",

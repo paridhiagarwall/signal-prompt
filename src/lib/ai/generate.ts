@@ -8,8 +8,8 @@
 import {
   CATEGORY_PROFILES,
   PROMPT_CATEGORY_LABELS,
-  TARGET_ADAPTATIONS,
-  TARGET_MODEL_LABELS,
+  formatTargetModelShort,
+  getAdaptation,
   normalizeContext,
   validatePrompt,
   type GeneratedPrompt,
@@ -38,17 +38,17 @@ function buildPrompts(options: GenerateWithAIOptions): { system: string; user: s
   const { sources, config, objective } = options;
   const context = normalizeContext(sources, config, objective);
   const profile = CATEGORY_PROFILES[config.category];
-  const adaptation = TARGET_ADAPTATIONS[config.targetModel];
+  const adaptation = getAdaptation(config.targetModel);
 
   const system = [
     "You are the prompt-generation engine inside SignalPrompt, a tool that turns a user's",
     "rough notes, transcripts, and screenshot descriptions into a structured, ready-to-use",
     "prompt for a SEPARATE AI tool the user will run themselves afterward.",
     "",
-    `The user has selected "${TARGET_MODEL_LABELS[config.targetModel]}" as that separate tool.`,
+    `The user has selected "${formatTargetModelShort(config.targetModel)}" as that separate tool.`,
     "You do not execute that tool, inspect any repository, run any code, or take any action —",
-    "even if the target is Claude Code. You only WRITE the prompt text the user will paste",
-    "into it. Never narrate actions as if you performed them.",
+    "even if the target model is normally used inside a coding agent. You only WRITE the",
+    "prompt text the user will paste into it. Never narrate actions as if you performed them.",
     "",
     "Output ONLY markdown `## Heading` sections with their body text. No preamble, no title,",
     "no closing remarks, no code fences around the whole output. Omit a heading entirely if",
@@ -141,8 +141,8 @@ export async function generateWithAI(
   }
 
   const title = buildTitle(options.objective, options.config.category);
-  const adaptation = TARGET_ADAPTATIONS[options.config.targetModel];
-  const header = `# ${title}\n\n_Target: ${TARGET_MODEL_LABELS[options.config.targetModel]} · Category: ${PROMPT_CATEGORY_LABELS[options.config.category]}_`;
+  const adaptation = getAdaptation(options.config.targetModel);
+  const header = `# ${title}\n\n_Target: ${formatTargetModelShort(options.config.targetModel)} · Category: ${PROMPT_CATEGORY_LABELS[options.config.category]}_`;
   const body = sections.map((s) => `## ${s.title}\n\n${s.body}`).join("\n\n");
   const markdown = `${header}\n\n${body}\n\n---\n\n${adaptation.closingNote}`;
 

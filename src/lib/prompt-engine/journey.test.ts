@@ -32,7 +32,7 @@ describe("journey: rough website idea", () => {
   const result = generatePromptDemo({
     objective: "Build a landing page for my photography business",
     sources,
-    config: { ...DEFAULT_PROMPT_CONFIG, category: "website-development", targetModel: "claude-code" },
+    config: { ...DEFAULT_PROMPT_CONFIG, category: "website-development", targetModel: "anthropic/claude-sonnet-5.5" },
   });
 
   it("preserves the stated objective and requirement", () => {
@@ -48,8 +48,8 @@ describe("journey: rough website idea", () => {
     expect(result.markdown).toContain("Implementation instructions");
   });
 
-  it("frames for Claude Code with repository-inspection guidance", () => {
-    expect(result.markdown).toContain("inspect the existing repository");
+  it("frames for Anthropic with direct, structured guidance", () => {
+    expect(result.markdown).toContain("Work from the context and constraints below");
   });
 
   it("is demo mode and never claims a real model call", () => {
@@ -107,7 +107,7 @@ describe("journey: screenshot reference with written description", () => {
   const result = generatePromptDemo({
     objective: "Turn this screenshot into UI requirements",
     sources,
-    config: { ...DEFAULT_PROMPT_CONFIG, category: "ui-ux-design", targetModel: "claude-code" },
+    config: { ...DEFAULT_PROMPT_CONFIG, category: "ui-ux-design", targetModel: "anthropic/claude-sonnet-5.5" },
   });
 
   it("includes the manual description since no vision provider is configured", () => {
@@ -132,7 +132,7 @@ describe("journey: coding tasks include implementation expectations, acceptance 
   const result = generatePromptDemo({
     objective: "Add rate limiting to the login endpoint",
     sources: [source({ content: "Must return 429 after 5 failed attempts in a minute." })],
-    config: { ...DEFAULT_PROMPT_CONFIG, category: "application-development", targetModel: "claude-code" },
+    config: { ...DEFAULT_PROMPT_CONFIG, category: "application-development", targetModel: "anthropic/claude-sonnet-5.5" },
   });
 
   it("includes implementation instructions", () => {
@@ -144,9 +144,9 @@ describe("journey: coding tasks include implementation expectations, acceptance 
     expect(result.markdown).toContain("Acceptance criteria");
   });
 
-  it("includes testing instructions in deliverables and the Claude Code closing note", () => {
+  it("includes testing instructions in deliverables and the provider's closing note", () => {
     expect(result.markdown).toContain("tests for the new behavior");
-    expect(result.markdown).toContain("Run the project's available lint, type-check, and test commands.");
+    expect(result.markdown).toContain("Keep responses direct and structured.");
   });
 });
 
@@ -171,18 +171,18 @@ describe("journey: target model and category actually change the output", () => 
   const baseSources = [source({ content: "Add a dark mode toggle to settings." })];
 
   it("changing target model changes the generated markdown", () => {
-    const claude = generatePromptDemo({
+    const anthropic = generatePromptDemo({
       objective: "Add dark mode",
       sources: baseSources,
-      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "claude" },
+      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "anthropic/claude-sonnet-5.5" },
     });
-    const ollama = generatePromptDemo({
+    const microsoft = generatePromptDemo({
       objective: "Add dark mode",
       sources: baseSources,
-      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "ollama" },
+      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "microsoft/phi-4" },
     });
-    expect(claude.markdown).not.toBe(ollama.markdown);
-    expect(ollama.markdown).toContain("locally hosted model");
+    expect(anthropic.markdown).not.toBe(microsoft.markdown);
+    expect(microsoft.markdown).toContain("small, efficient model");
   });
 
   it("changing category changes which sections appear", () => {

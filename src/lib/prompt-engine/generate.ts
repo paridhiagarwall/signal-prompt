@@ -1,6 +1,7 @@
 import { CATEGORY_PROFILES } from "./category-profiles";
-import { TARGET_ADAPTATIONS } from "./adapt";
-import { TARGET_MODEL_LABELS, PROMPT_CATEGORY_LABELS } from "./constants";
+import { getAdaptation } from "./adapt";
+import { PROMPT_CATEGORY_LABELS } from "./constants";
+import { formatTargetModelShort } from "./providers";
 import { normalizeContext } from "./normalize";
 import type {
   GeneratedPrompt,
@@ -40,7 +41,7 @@ function buildSections(
   sources: InputSource[]
 ): PromptSection[] {
   const profile = CATEGORY_PROFILES[config.category];
-  const adaptation = TARGET_ADAPTATIONS[config.targetModel];
+  const adaptation = getAdaptation(config.targetModel);
   const sections: PromptSection[] = [];
 
   sections.push({
@@ -162,8 +163,8 @@ function renderMarkdown(
   targetModel: PromptConfig["targetModel"],
   sections: PromptSection[]
 ): string {
-  const adaptation = TARGET_ADAPTATIONS[targetModel];
-  const header = `# ${title}\n\n_Target: ${TARGET_MODEL_LABELS[targetModel]} · Category: ${PROMPT_CATEGORY_LABELS[category]}_`;
+  const adaptation = getAdaptation(targetModel);
+  const header = `# ${title}\n\n_Target: ${formatTargetModelShort(targetModel)} · Category: ${PROMPT_CATEGORY_LABELS[category]}_`;
   const body = sections.map((s) => `## ${s.title}\n\n${s.body}`).join("\n\n");
   const footer = adaptation.closingNote;
   return `${header}\n\n${body}\n\n---\n\n${footer}`;

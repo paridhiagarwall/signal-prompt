@@ -1,20 +1,50 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Covers every target model and every category individually — not the full
- * 6×10 cross product, which would mostly re-prove the same wiring. Each case
+ * Covers every target provider and every category individually — not the
+ * full cross product, which would mostly re-prove the same wiring. Each case
  * asserts a distinctive, hand-written string unique to that target/category
  * (from src/lib/prompt-engine/adapt.ts and category-profiles.ts), so a
  * regression that silently drops the adaptation can't pass unnoticed.
+ *
+ * The real Provider → Model picker is backed by a live fetch to OpenRouter
+ * (GET /api/models — see src/lib/ai/model-catalog.ts). playwright.config.ts's
+ * webServer already forces that endpoint to a fixed fallback catalog for the
+ * whole suite (E2E_DISABLE_LIVE_MODEL_FETCH), but this file also mocks it
+ * explicitly with exactly one model per provider — this suite cares about
+ * selecting providers cleanly, not which specific model ends up picked.
  */
 
-const TARGET_CASES: Array<{ option: string; distinctiveText: RegExp }> = [
-  { option: "Claude", distinctiveText: /Flag any assumption you had to make/ },
-  { option: "Claude Code", distinctiveText: /Run the project's available lint, type-check, and test commands/ },
-  { option: "ChatGPT", distinctiveText: /Respond using the exact output format requested below/ },
-  { option: "Llama", distinctiveText: /Use the plainest output format that satisfies the request/ },
-  { option: "Ollama", distinctiveText: /within a reasonable length for a local model's context window/ },
-  { option: "Other", distinctiveText: /Note any part of this prompt that your target model cannot fulfill/ },
+const MOCK_PROVIDERS = [
+  { id: "openai", label: "OpenAI", models: [{ id: "openai/gpt-6-astra", label: "GPT-6 Astra" }] },
+  { id: "anthropic", label: "Anthropic", models: [{ id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5" }] },
+  { id: "google", label: "Google", models: [{ id: "google/gemini-4-argon", label: "Gemini 4 Argon" }] },
+  { id: "meta", label: "Meta", models: [{ id: "meta/muse-wonder", label: "Muse Wonder" }] },
+  { id: "mistralai", label: "Mistral", models: [{ id: "mistralai/mistral-large-4-0", label: "Mistral Large 4" }] },
+  { id: "deepseek", label: "DeepSeek", models: [{ id: "deepseek/deepseek-v4-pro-0813", label: "DeepSeek V4 Pro" }] },
+  { id: "x-ai", label: "xAI", models: [{ id: "x-ai/grok-4.7", label: "Grok 4.7" }] },
+  { id: "qwen", label: "Alibaba (Qwen)", models: [{ id: "qwen/qwen3.8-max-prime", label: "Qwen3.8 Max Prime" }] },
+  { id: "amazon", label: "Amazon", models: [{ id: "amazon/nova-2-lite-v1", label: "Nova 2 Lite" }] },
+  { id: "microsoft", label: "Microsoft", models: [{ id: "microsoft/phi-4", label: "Phi 4" }] },
+];
+
+async function mockModelsEndpoint(page: Page) {
+  await page.route("**/api/models", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ providers: MOCK_PROVIDERS }) })
+  );
+}
+
+const TARGET_CASES: Array<{ provider: string; distinctiveText: RegExp }> = [
+  { provider: "Anthropic", distinctiveText: /Flag any assumption you had to make/ },
+  { provider: "OpenAI", distinctiveText: /Respond using the exact output format requested below/ },
+  { provider: "Google", distinctiveText: /Ground the response in the provided context/ },
+  { provider: "Meta", distinctiveText: /Use the plainest output format that satisfies the request/ },
+  { provider: "Mistral", distinctiveText: /Keep the response focused; avoid unnecessary preamble/ },
+  { provider: "DeepSeek", distinctiveText: /Show the key reasoning steps that led to non-obvious decisions/ },
+  { provider: "xAI", distinctiveText: /Keep the tone direct; flag anything the request leaves ambiguous/ },
+  { provider: "Alibaba (Qwen)", distinctiveText: /Keep the response explicitly structured and self-contained/ },
+  { provider: "Amazon", distinctiveText: /Keep the response concise and cost-efficient/ },
+  { provider: "Microsoft", distinctiveText: /within a reasonable length for a small model's context window/ },
 ];
 
 const CATEGORY_CASES: Array<{ option: string; distinctiveHeading: string }> = [
@@ -30,13 +60,15 @@ const CATEGORY_CASES: Array<{ option: string; distinctiveHeading: string }> = [
   { option: "General-purpose prompt", distinctiveHeading: "Instructions" },
 ];
 
-test.describe("generation matrix — every target model produces its own closing note", () => {
-  for (const { option, distinctiveText } of TARGET_CASES) {
-    test(`target: ${option}`, async ({ page }) => {
+test.describe("generation matrix — every target provider produces its own closing note", () => {
+  for (const { provider, distinctiveText } of TARGET_CASES) {
+    test(`target: ${provider}`, async ({ page }) => {
+      await mockModelsEndpoint(page);
       await page.goto("/app");
       await page.getByLabel("What are you trying to get out of this?").fill("Plan a feature rollout");
-      await page.getByLabel("Target model").click();
-      await page.getByRole("option", { name: option, exact: true }).click();
+      // Selecting the provider auto-selects its (only, in this mock) model.
+      await page.getByLabel("Target provider").click();
+      await page.getByRole("option", { name: provider, exact: true }).click();
       await page.getByRole("button", { name: "Generate prompt" }).click();
 
       const output = page.getByLabel("Generated prompt, editable");

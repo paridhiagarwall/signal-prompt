@@ -36,7 +36,9 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-auth/types/**/*.ts",
-    ".next-auth/dev/types/**/*.ts"
+    ".next-auth/dev/types/**/*.ts",
+    ".next-visualcheck/types/**/*.ts",
+    ".next-visualcheck/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

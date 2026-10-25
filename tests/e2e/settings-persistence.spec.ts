@@ -7,9 +7,9 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
     // Asserting on each Select's own displayed value rather than the "Settings
     // saved." toast — three saves in quick succession can leave more than one
     // toast stacked at once, making a toast-text locator ambiguous.
-    await page.getByLabel("Default target model").click();
-    await page.getByRole("option", { name: "Llama", exact: true }).click();
-    await expect(page.getByLabel("Default target model")).toHaveText("Llama");
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "Meta", exact: true }).click();
+    await expect(page.getByLabel("Target provider")).toHaveText("Meta");
 
     await page.getByLabel("Default category").click();
     await page.getByRole("option", { name: "Debugging & testing" }).click();
@@ -20,19 +20,19 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
     await expect(page.getByLabel("Default output detail")).toHaveText("Comprehensive");
 
     await page.reload();
-    await expect(page.getByLabel("Default target model")).toHaveText("Llama");
+    await expect(page.getByLabel("Target provider")).toHaveText("Meta");
     await expect(page.getByLabel("Default category")).toHaveText("Debugging & testing");
     await expect(page.getByLabel("Default output detail")).toHaveText("Comprehensive");
   });
 
   test("a saved default target model is actually used as the starting value in the workspace", async ({ page }) => {
     await page.goto("/settings");
-    await page.getByLabel("Default target model").click();
-    await page.getByRole("option", { name: "Ollama", exact: true }).click();
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "Google", exact: true }).click();
     await expect(page.getByText("Settings saved.")).toBeVisible();
 
     await page.goto("/app");
-    await expect(page.getByLabel("Target model")).toHaveText("Ollama");
+    await expect(page.getByLabel("Target provider")).toHaveText("Google");
   });
 
   test("theme selection applies the real dark/light class to <html>, and persists", async ({ page }) => {

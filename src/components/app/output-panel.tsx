@@ -26,24 +26,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DETAIL_LEVELS,
-  PROMPT_CATEGORY_LABELS,
-  TARGET_MODELS,
-  TARGET_MODEL_LABELS,
-  type DetailLevel,
-  type TargetModel,
-} from "@/lib/prompt-engine";
+import { DETAIL_LEVELS, PROMPT_CATEGORY_LABELS, type DetailLevel } from "@/lib/prompt-engine";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getPrompt, savePrompt } from "@/lib/prompt-library";
+import { ProviderModelPicker } from "./provider-model-picker";
 
 function downloadFile(filename: string, content: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -116,7 +103,7 @@ export function OutputPanel() {
     generate();
   }
 
-  function changeTargetModel(model: TargetModel) {
+  function changeTargetModel(model: string) {
     updateConfig({ targetModel: model });
     generate();
   }
@@ -124,22 +111,12 @@ export function OutputPanel() {
   return (
     <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-        <Select
+        <ProviderModelPicker
           value={result.targetModel}
-          onValueChange={(v) => changeTargetModel(v as TargetModel)}
+          onChange={changeTargetModel}
           disabled={isGenerating}
-        >
-          <SelectTrigger size="sm" className="h-7 w-auto gap-1.5 rounded-full border-border bg-transparent px-2.5 text-xs" aria-label="Change target model">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TARGET_MODELS.map((model) => (
-              <SelectItem key={model} value={model}>
-                {TARGET_MODEL_LABELS[model]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          compact
+        />
         <Badge variant="outline">{PROMPT_CATEGORY_LABELS[result.category]}</Badge>
         {result.mode === "configured" ? (
           <Badge className="bg-teal/15 text-teal-text hover:bg-teal/15">AI-generated</Badge>

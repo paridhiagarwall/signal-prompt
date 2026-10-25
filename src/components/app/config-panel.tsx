@@ -19,12 +19,11 @@ import {
   DETAIL_LEVEL_LABELS,
   PROMPT_CATEGORIES,
   PROMPT_CATEGORY_LABELS,
-  TARGET_MODELS,
-  TARGET_MODEL_DESCRIPTIONS,
-  TARGET_MODEL_LABELS,
+  getAdaptation,
 } from "@/lib/prompt-engine";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { cn } from "@/lib/utils";
+import { ProviderModelPicker } from "./provider-model-picker";
 
 export function ConfigPanel() {
   const config = useWorkspaceStore((s) => s.config);
@@ -35,24 +34,13 @@ export function ConfigPanel() {
     <div className="@container space-y-5">
       <div className="grid gap-4 @min-[480px]:grid-cols-3">
         <div className="space-y-1.5">
-          <Label htmlFor="target-model">Target model</Label>
-          <Select
+          <Label>Target model</Label>
+          <ProviderModelPicker
             value={config.targetModel}
-            onValueChange={(v) => updateConfig({ targetModel: v as typeof config.targetModel })}
-          >
-            <SelectTrigger id="target-model" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TARGET_MODELS.map((model) => (
-                <SelectItem key={model} value={model}>
-                  {TARGET_MODEL_LABELS[model]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={(v) => updateConfig({ targetModel: v })}
+          />
           <p className="text-xs text-muted-foreground">
-            {TARGET_MODEL_DESCRIPTIONS[config.targetModel]}
+            {getAdaptation(config.targetModel).framingNote}
           </p>
         </div>
 

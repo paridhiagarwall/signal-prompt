@@ -9,8 +9,8 @@ test.describe("prompt workspace (demo mode)", () => {
       .getByLabel("What are you trying to get out of this?")
       .fill("Fix the checkout page crashing on mobile Safari");
 
-    await page.getByLabel("Target model").click();
-    await page.getByRole("option", { name: "Claude Code" }).click();
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "Anthropic", exact: true }).click();
 
     await page.getByLabel("Category").click();
     await page.getByRole("option", { name: "Debugging & testing" }).click();

@@ -11,7 +11,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  defaultTargetModel: "claude",
+  defaultTargetModel: "anthropic/claude-sonnet-5.5",
   defaultCategory: "general",
   defaultDetail: "standard",
   theme: "system",
