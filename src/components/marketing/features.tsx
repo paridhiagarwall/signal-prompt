@@ -1,4 +1,7 @@
+"use client";
+
 import { Layers, ShieldCheck, GitBranch, Gauge, FileStack, SlidersHorizontal } from "lucide-react";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const FEATURES = [
   {
@@ -37,15 +40,15 @@ export function Features() {
   return (
     <section id="features" className="border-b border-border py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="max-w-xl">
+        <Reveal className="max-w-xl">
           <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
             Everything a good prompt needs
           </h2>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <RevealGroup className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
-            <div
+            <RevealItem
               key={feature.title}
               className="group rounded-xl border border-transparent p-5 transition-colors duration-300 hover:border-border hover:bg-card"
             >
@@ -56,9 +59,9 @@ export function Features() {
               <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                 {feature.body}
               </p>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );

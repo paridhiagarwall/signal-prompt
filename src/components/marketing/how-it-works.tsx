@@ -1,4 +1,7 @@
+"use client";
+
 import { FolderInput, SlidersHorizontal, Wand2 } from "lucide-react";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const STEPS = [
   {
@@ -22,16 +25,16 @@ export function HowItWorks() {
   return (
     <section id="how-it-works" className="border-b border-border py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="max-w-xl">
+        <Reveal className="max-w-xl">
           <h2 className="font-heading text-3xl text-foreground sm:text-4xl">How it works</h2>
           <p className="mt-3 text-muted-foreground">
             Three steps between a messy idea and a prompt that actually gets you what you need.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-12 grid gap-8 sm:grid-cols-3">
+        <RevealGroup className="mt-12 grid gap-8 sm:grid-cols-3">
           {STEPS.map((step, i) => (
-            <div key={step.title} className="relative">
+            <RevealItem key={step.title} className="relative">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                 <step.icon className="h-5 w-5" strokeWidth={1.75} />
               </div>
@@ -40,9 +43,9 @@ export function HowItWorks() {
               </p>
               <h3 className="mt-1 text-lg font-semibold text-foreground">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.body}</p>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );

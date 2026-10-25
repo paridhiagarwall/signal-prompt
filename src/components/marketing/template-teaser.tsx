@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { TEMPLATES } from "@/lib/templates";
 import { PROMPT_CATEGORY_LABELS } from "@/lib/prompt-engine";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 export function TemplateTeaser() {
   const featured = TEMPLATES.slice(0, 4);
@@ -16,7 +17,7 @@ export function TemplateTeaser() {
   return (
     <section className="border-b border-border py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-xl">
             <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
               Start from a template
@@ -31,35 +32,36 @@ export function TemplateTeaser() {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <RevealGroup className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((template) => (
-            <Link
-              key={template.id}
-              href={
-                signedIn
-                  ? `/app?template=${template.id}`
-                  : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
-              }
-              className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
-            >
-              <Badge variant="outline" className="w-fit text-[10px]">
-                {PROMPT_CATEGORY_LABELS[template.category]}
-              </Badge>
-              <h3 className="mt-3 text-base font-semibold text-foreground">
-                {template.title}
-              </h3>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-                {template.description}
-              </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-                Use template
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </Link>
+            <RevealItem key={template.id}>
+              <Link
+                href={
+                  signedIn
+                    ? `/app?template=${template.id}`
+                    : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
+                }
+                className="group flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
+              >
+                <Badge variant="outline" className="w-fit text-[10px]">
+                  {PROMPT_CATEGORY_LABELS[template.category]}
+                </Badge>
+                <h3 className="mt-3 text-base font-semibold text-foreground">
+                  {template.title}
+                </h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
+                  {template.description}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+                  Use template
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );

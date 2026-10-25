@@ -1,4 +1,7 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const EXAMPLES = [
   {
@@ -21,21 +24,22 @@ const EXAMPLES = [
 
 export function ExampleTransformations() {
   return (
-    <section className="border-b border-border bg-stone/40 py-20">
+    <section className="overflow-x-hidden border-b border-border bg-stone/40 py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="max-w-xl">
+        <Reveal className="max-w-xl">
           <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
             See it in motion
           </h2>
           <p className="mt-3 text-muted-foreground">
             Rough, unstructured input on the left. A ready-to-run prompt on the right.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-2">
+        <RevealGroup className="mt-10 grid gap-5 lg:grid-cols-2">
           {EXAMPLES.map((example, i) => (
-            <div
+            <RevealItem
               key={i}
+              direction={i % 2 === 0 ? "left" : "right"}
               className="grid gap-0 overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-[1fr_auto_1fr]"
             >
               <div className="border-l-2 border-border p-5 pl-[18px]">
@@ -55,9 +59,9 @@ export function ExampleTransformations() {
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-foreground">{example.to}</p>
               </div>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );
