@@ -11,7 +11,7 @@ export function ClosingCta() {
 
   return (
     <section className="py-20">
-      <div className="mx-auto max-w-4xl px-5">
+      <div className="mx-auto max-w-4xl px-5 lg:max-w-5xl 2xl:max-w-6xl">
         <div className="rounded-3xl border border-border bg-foreground px-8 py-14 text-center text-background sm:px-16">
           <h2 className="font-heading text-3xl sm:text-4xl">
             Stop writing prompts from scratch.
