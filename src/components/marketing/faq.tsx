@@ -24,7 +24,7 @@ const FAQS = [
 export function Faq() {
   return (
     <section id="faq" className="border-b border-border bg-stone/40 py-20">
-      <div className="mx-auto max-w-3xl px-5">
+      <div className="mx-auto max-w-3xl px-5 lg:max-w-4xl 2xl:max-w-5xl">
         <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
           Frequently asked questions
         </h2>
