@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive } from "lucide-react";
+import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,8 @@ import {
   type GeneratedPrompt,
   type PromptCategory,
 } from "@/lib/prompt-engine";
-import { deletePrompt, duplicatePrompt, listPrompts, renamePrompt } from "@/lib/prompt-library";
+import { deletePrompt, duplicatePrompt, listPrompts, movePrompt, renamePrompt } from "@/lib/prompt-library";
+import { createProject, deleteProject, listProjects, renameProject, type Project } from "@/lib/projects-library";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 
@@ -62,6 +63,16 @@ export default function HistoryPage() {
   const [renameTarget, setRenameTarget] = useState<GeneratedPrompt | null>(null);
   const [renameValue, setRenameValue] = useState("");
 
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectFilter, setProjectFilter] = useState<string>("all");
+  const [manageOpen, setManageOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [projectRenameId, setProjectRenameId] = useState<string | null>(null);
+  const [projectRenameValue, setProjectRenameValue] = useState("");
+  const [projectDeleteTarget, setProjectDeleteTarget] = useState<Project | null>(null);
+  const [moveTarget, setMoveTarget] = useState<GeneratedPrompt | null>(null);
+  const [moveProjectId, setMoveProjectId] = useState<string>("none");
+
   useEffect(() => {
     if (authLoading) return;
     let cancelled = false;
@@ -74,6 +85,10 @@ export default function HistoryPage() {
       setLoadError(error);
       setLoading(false);
     });
+    listProjects(user).then(({ data }) => {
+      if (cancelled) return;
+      setProjects(data);
+    });
     return () => {
       cancelled = true;
     };
@@ -83,9 +98,68 @@ export default function HistoryPage() {
     return prompts.filter((p) => {
       const matchesQuery = p.title.toLowerCase().includes(query.toLowerCase());
       const matchesCategory = category === "all" || p.category === category;
-      return matchesQuery && matchesCategory;
+      const matchesProject =
+        projectFilter === "all" ||
+        (projectFilter === "ungrouped" ? !p.projectId : p.projectId === projectFilter);
+      return matchesQuery && matchesCategory && matchesProject;
     });
-  }, [prompts, query, category]);
+  }, [prompts, query, category, projectFilter]);
+
+  const projectName = (id: string | null | undefined) => projects.find((p) => p.id === id)?.name ?? null;
+
+  async function handleCreateProject() {
+    const { data, error } = await createProject(user, newProjectName);
+    if (error || !data) {
+      toast.error(error ?? "Couldn't create project.");
+      return;
+    }
+    setProjects((prev) => [data, ...prev]);
+    setNewProjectName("");
+    toast.success(`Project "${data.name}" created.`);
+  }
+
+  async function confirmRenameProject() {
+    if (!projectRenameId || !projectRenameValue.trim()) return;
+    const { data, error } = await renameProject(user, projectRenameId, projectRenameValue);
+    if (error) {
+      toast.error(`Couldn't rename project: ${error}`);
+    } else {
+      setProjects(data);
+      toast.success("Project renamed.");
+    }
+    setProjectRenameId(null);
+  }
+
+  async function confirmDeleteProject() {
+    if (!projectDeleteTarget) return;
+    const { data, error } = await deleteProject(user, projectDeleteTarget.id);
+    if (error) {
+      toast.error(`Couldn't delete project: ${error}`);
+    } else {
+      setProjects(data);
+      if (projectFilter === projectDeleteTarget.id) setProjectFilter("all");
+      // Prompts that were in this project are now ungrouped server/local-side —
+      // reflect that without a full reload.
+      setPrompts((prev) =>
+        prev.map((p) => (p.projectId === projectDeleteTarget.id ? { ...p, projectId: null } : p))
+      );
+      toast.success("Project deleted. Its prompts are now ungrouped.");
+    }
+    setProjectDeleteTarget(null);
+  }
+
+  async function confirmMove() {
+    if (!moveTarget) return;
+    const targetId = moveProjectId === "none" ? null : moveProjectId;
+    const { data, error } = await movePrompt(user, moveTarget.id, targetId);
+    if (error) {
+      toast.error(`Couldn't move prompt: ${error}`);
+    } else {
+      setPrompts(data);
+      toast.success(targetId ? `Moved to "${projectName(targetId)}".` : "Removed from project.");
+    }
+    setMoveTarget(null);
+  }
 
   function reopen(prompt: GeneratedPrompt) {
     loadSavedResult(prompt);
@@ -169,6 +243,23 @@ export default function HistoryPage() {
             ))}
           </SelectContent>
         </Select>
+        <Select value={projectFilter} onValueChange={setProjectFilter}>
+          <SelectTrigger className="w-full sm:w-56">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All projects</SelectItem>
+            <SelectItem value="ungrouped">Ungrouped</SelectItem>
+            {projects.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" size="icon" aria-label="Manage projects" onClick={() => setManageOpen(true)}>
+          <Settings2 className="h-4 w-4" />
+        </Button>
       </div>
 
       {loading ? (
@@ -241,6 +332,9 @@ export default function HistoryPage() {
                     <Badge variant="outline" className="text-[10px]">
                       {TARGET_MODEL_LABELS[prompt.targetModel]}
                     </Badge>
+                    {projectName(prompt.projectId) && (
+                      <Badge className="text-[10px]">{projectName(prompt.projectId)}</Badge>
+                    )}
                     <span className="text-[11px] text-muted-foreground">
                       Updated {new Date(prompt.updatedAt).toLocaleDateString()}
                     </span>
@@ -267,6 +361,15 @@ export default function HistoryPage() {
                   <DropdownMenuItem onClick={() => handleDuplicate(prompt.id)}>
                     <Copy className="h-3.5 w-3.5" />
                     Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setMoveTarget(prompt);
+                      setMoveProjectId(prompt.projectId ?? "none");
+                    }}
+                  >
+                    <FolderInput className="h-3.5 w-3.5" />
+                    Move to project
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
@@ -319,6 +422,119 @@ export default function HistoryPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!moveTarget} onOpenChange={(open) => !open && setMoveTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Move to project</DialogTitle>
+          </DialogHeader>
+          <Select value={moveProjectId} onValueChange={setMoveProjectId}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">No project (ungrouped)</SelectItem>
+              {projects.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMoveTarget(null)}>
+              Cancel
+            </Button>
+            <Button onClick={confirmMove}>Move</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Projects</DialogTitle>
+          </DialogHeader>
+
+          <div className="flex gap-2">
+            <Input
+              value={newProjectName}
+              onChange={(e) => setNewProjectName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleCreateProject()}
+              placeholder="New project name…"
+              autoFocus
+            />
+            <Button
+              size="icon"
+              aria-label="Create project"
+              disabled={!newProjectName.trim()}
+              onClick={handleCreateProject}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {projects.length === 0 ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">No projects yet.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {projects.map((p) => (
+                <li key={p.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
+                  {projectRenameId === p.id ? (
+                    <Input
+                      value={projectRenameValue}
+                      onChange={(e) => setProjectRenameValue(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && confirmRenameProject()}
+                      onBlur={confirmRenameProject}
+                      autoFocus
+                      className="h-8"
+                    />
+                  ) : (
+                    <span className="truncate text-sm text-foreground">{p.name}</span>
+                  )}
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Rename ${p.name}`}
+                      onClick={() => {
+                        setProjectRenameId(p.id);
+                        setProjectRenameValue(p.name);
+                      }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete ${p.name}`}
+                      onClick={() => setProjectDeleteTarget(p)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!projectDeleteTarget} onOpenChange={(open) => !open && setProjectDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {projectDeleteTarget ? `"${projectDeleteTarget.name}" will be deleted.` : ""} Its
+              prompts are kept and become ungrouped — nothing is deleted except the project itself.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDeleteProject}>Delete</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

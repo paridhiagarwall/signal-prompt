@@ -12,6 +12,7 @@ import {
   duplicateCloudPrompt,
   getCloudPrompt,
   listCloudPrompts,
+  moveCloudPrompt,
   renameCloudPrompt,
   upsertCloudPrompt,
 } from "@/lib/supabase/prompts-repo";
@@ -74,6 +75,20 @@ export async function renamePrompt(
     return { data: data ?? [], error: null, source: "cloud" };
   }
   return { data: local.renameSavedPrompt(id, title), error: null, source: "local" };
+}
+
+export async function movePrompt(
+  user: User | null,
+  id: string,
+  projectId: string | null
+): Promise<LibraryResult<GeneratedPrompt[]>> {
+  if (user) {
+    const { error } = await moveCloudPrompt(id, projectId);
+    if (error) return { data: [], error, source: "cloud" };
+    const { data } = await listCloudPrompts();
+    return { data: data ?? [], error: null, source: "cloud" };
+  }
+  return { data: local.movePromptToProject(id, projectId), error: null, source: "local" };
 }
 
 export async function duplicatePrompt(user: User | null, id: string): Promise<LibraryResult<GeneratedPrompt[]>> {

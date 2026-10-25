@@ -58,3 +58,21 @@ export function renameSavedPrompt(id: string, title: string): GeneratedPrompt[] 
   }
   return all;
 }
+
+export function movePromptToProject(id: string, projectId: string | null): GeneratedPrompt[] {
+  const all = readLocal<GeneratedPrompt[]>(KEY, []);
+  const index = all.findIndex((p) => p.id === id);
+  if (index >= 0) {
+    all[index] = { ...all[index], projectId, updatedAt: new Date().toISOString() };
+    writeLocal(KEY, all);
+  }
+  return all;
+}
+
+/** Called when a project is deleted locally — matches the cloud schema's
+ * ON DELETE SET NULL for prompts.project_id (no FK to enforce this locally). */
+export function ungroupPromptsInProject(projectId: string): void {
+  const all = readLocal<GeneratedPrompt[]>(KEY, []);
+  const next = all.map((p) => (p.projectId === projectId ? { ...p, projectId: null } : p));
+  writeLocal(KEY, next);
+}

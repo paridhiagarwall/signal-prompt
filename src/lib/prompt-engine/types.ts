@@ -105,6 +105,8 @@ export interface GeneratedPrompt {
   sourceRefs: string[];
   warnings: string[];
   mode: "demo" | "configured";
+  /** Optional project this prompt is grouped under. `null`/undefined = ungrouped. */
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
   version: number;
