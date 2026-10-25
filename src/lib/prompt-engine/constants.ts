@@ -2,27 +2,7 @@ import type {
   DetailLevel,
   InputSourceType,
   PromptCategory,
-  TargetModel,
 } from "./types";
-
-export const TARGET_MODEL_LABELS: Record<TargetModel, string> = {
-  claude: "Claude",
-  "claude-code": "Claude Code",
-  chatgpt: "ChatGPT",
-  llama: "Llama",
-  ollama: "Ollama",
-  other: "Other",
-};
-
-export const TARGET_MODEL_DESCRIPTIONS: Record<TargetModel, string> = {
-  claude: "Clear context, direct instructions, explicit constraints.",
-  "claude-code":
-    "Repository inspection, implementation steps, tests, acceptance criteria.",
-  chatgpt: "Separated instructions, context, goals, and response format.",
-  llama: "Explicit task instructions and a plain, supported output format.",
-  ollama: "Compatible with locally hosted models and their limits.",
-  other: "Generic, well-structured prompt with editable notes.",
-};
 
 export const PROMPT_CATEGORY_LABELS: Record<PromptCategory, string> = {
   "website-development": "Website development",

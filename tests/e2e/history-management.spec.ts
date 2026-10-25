@@ -92,8 +92,8 @@ test.describe("My prompts — rename, duplicate, delete", () => {
     const objective = `Duplicate me ${Date.now()}`;
     await page.goto("/app");
     await page.getByLabel("What are you trying to get out of this?").fill(objective);
-    await page.getByLabel("Target model").click();
-    await page.getByRole("option", { name: "Llama", exact: true }).click();
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "Meta", exact: true }).click();
     await page.getByLabel("Category").click();
     await page.getByRole("option", { name: "Debugging & testing" }).click();
     await page.getByRole("button", { name: "Generate prompt" }).click();
@@ -109,7 +109,7 @@ test.describe("My prompts — rename, duplicate, delete", () => {
 
     const copy = page.locator("li", { hasText: `${objective} (copy)` });
     await expect(copy).toBeVisible();
-    await expect(copy.getByText("Llama")).toBeVisible();
+    await expect(copy.getByText("Meta")).toBeVisible();
     await expect(copy.getByText("Debugging & testing")).toBeVisible();
     // Original is untouched, both exist independently.
     await expect(page.locator("li", { hasText: objective }).first()).toBeVisible();

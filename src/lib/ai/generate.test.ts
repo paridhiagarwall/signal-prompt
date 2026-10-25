@@ -206,11 +206,11 @@ describe("generateWithAI: refinement (different config, different request)", () 
     const result = await generateWithAI({
       objective: "x",
       sources: [],
-      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "ollama" },
+      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "microsoft/phi-4" },
     });
 
     const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
-    expect(body.messages[0].content).toContain("locally hosted model");
-    expect(result.markdown).toContain("_Target: Ollama");
+    expect(body.messages[0].content).toContain("small, efficient model");
+    expect(result.markdown).toContain("_Target: Microsoft");
   });
 });

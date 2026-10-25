@@ -131,16 +131,16 @@ test.describe("output panel — refine actions", () => {
   }) => {
     await page.goto("/app");
     await page.getByLabel("What are you trying to get out of this?").fill("Switch target after generating");
-    await page.getByLabel("Target model").click();
-    await page.getByRole("option", { name: "Claude", exact: true }).click();
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "Anthropic", exact: true }).click();
     await page.getByRole("button", { name: "Generate prompt" }).click();
 
     const output = page.getByLabel("Generated prompt, editable");
     await expect(output).toBeVisible();
     await expect(output).toHaveValue(/Flag any assumption you had to make/);
 
-    await page.getByLabel("Change target model").click();
-    await page.getByRole("option", { name: "ChatGPT", exact: true }).click();
+    await page.getByLabel("Change target provider").click();
+    await page.getByRole("option", { name: "OpenAI", exact: true }).click();
     await expect(output).toHaveValue(/Respond using the exact output format requested below/);
   });
 });

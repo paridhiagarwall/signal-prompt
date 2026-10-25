@@ -41,7 +41,7 @@ import {
 import {
   PROMPT_CATEGORIES,
   PROMPT_CATEGORY_LABELS,
-  TARGET_MODEL_LABELS,
+  formatTargetModelShort,
   type GeneratedPrompt,
   type PromptCategory,
 } from "@/lib/prompt-engine";
@@ -358,7 +358,7 @@ export default function HistoryPage() {
                       {PROMPT_CATEGORY_LABELS[prompt.category]}
                     </Badge>
                     <Badge variant="outline" className="text-[10px]">
-                      {TARGET_MODEL_LABELS[prompt.targetModel]}
+                      {formatTargetModelShort(prompt.targetModel)}
                     </Badge>
                     {projectName(prompt.projectId) && (
                       <Badge className="text-[10px]">{projectName(prompt.projectId)}</Badge>

@@ -54,20 +54,20 @@ describe("generatePromptDemo", () => {
     expect(withResearch.markdown).toContain("Research methodology");
   });
 
-  it("changes framing per target model", () => {
-    const claudeCode = generatePromptDemo({
+  it("changes framing per target provider", () => {
+    const deepseek = generatePromptDemo({
       objective: "Fix a failing test",
       sources: [],
-      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "claude-code" },
+      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "deepseek/deepseek-v4-pro-0813" },
     });
-    const chatgpt = generatePromptDemo({
+    const openai = generatePromptDemo({
       objective: "Fix a failing test",
       sources: [],
-      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "chatgpt" },
+      config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "openai/gpt-6-astra" },
     });
 
-    expect(claudeCode.markdown).toContain("inspect the existing repository");
-    expect(chatgpt.markdown).not.toContain("inspect the existing repository");
+    expect(deepseek.markdown).toContain("working through it step by step");
+    expect(openai.markdown).not.toContain("working through it step by step");
   });
 
   it("carries explicit constraints from source material into the final prompt", () => {

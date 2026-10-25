@@ -22,10 +22,9 @@ import {
   DETAIL_LEVEL_LABELS,
   PROMPT_CATEGORIES,
   PROMPT_CATEGORY_LABELS,
-  TARGET_MODELS,
-  TARGET_MODEL_LABELS,
 } from "@/lib/prompt-engine";
 import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/storage/settings";
+import { ProviderModelPicker } from "@/components/app/provider-model-picker";
 import { loadSettings, persistSettings } from "@/lib/settings-library";
 import { useAuth } from "@/components/auth/auth-provider";
 import { signOut } from "@/lib/supabase/auth-actions";
@@ -293,23 +292,12 @@ export default function SettingsPage() {
             <h2 className="text-sm font-semibold text-foreground">Defaults</h2>
 
             <div className="space-y-1.5">
-              <Label htmlFor="default-target-model">Default target model</Label>
-              <Select
+              <Label>Default target model</Label>
+              <ProviderModelPicker
                 disabled={settingsLoading}
                 value={settings.defaultTargetModel}
-                onValueChange={(v) => update({ defaultTargetModel: v as AppSettings["defaultTargetModel"] })}
-              >
-                <SelectTrigger id="default-target-model" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TARGET_MODELS.map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {TARGET_MODEL_LABELS[m]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => update({ defaultTargetModel: v })}
+              />
             </div>
 
             <div className="space-y-1.5">

@@ -13,8 +13,8 @@ test.describe("settings — bring your own key", () => {
 
   test("defaults and appearance sections still work alongside the new BYOK section", async ({ page }) => {
     await page.goto("/settings");
-    await page.getByLabel("Default target model").click();
-    await page.getByRole("option", { name: "ChatGPT" }).click();
+    await page.getByLabel("Target provider").click();
+    await page.getByRole("option", { name: "OpenAI", exact: true }).click();
     await expect(page.getByText("Settings saved.")).toBeVisible();
   });
 });

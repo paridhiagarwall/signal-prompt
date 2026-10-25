@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TEMPLATES } from "@/lib/templates";
-import { PROMPT_CATEGORIES, PROMPT_CATEGORY_LABELS, TARGET_MODEL_LABELS, type PromptCategory } from "@/lib/prompt-engine";
+import { PROMPT_CATEGORIES, PROMPT_CATEGORY_LABELS, PROVIDER_LABELS, type PromptCategory } from "@/lib/prompt-engine";
 import { useAuth } from "@/components/auth/auth-provider";
 
 export default function TemplatesPage() {
@@ -89,9 +89,9 @@ export default function TemplatesPage() {
                   {template.preview}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-1.5">
-                  {template.supportedModels.map((model) => (
-                    <Badge key={model} variant="outline" className="text-[10px]">
-                      {TARGET_MODEL_LABELS[model]}
+                  {template.supportedModels.map((providerId) => (
+                    <Badge key={providerId} variant="outline" className="text-[10px]">
+                      {PROVIDER_LABELS[providerId]}
                     </Badge>
                   ))}
                 </div>

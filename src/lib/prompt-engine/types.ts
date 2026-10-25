@@ -1,12 +1,10 @@
-export const TARGET_MODELS = [
-  "claude",
-  "claude-code",
-  "chatgpt",
-  "llama",
-  "ollama",
-  "other",
-] as const;
-export type TargetModel = (typeof TARGET_MODELS)[number];
+/**
+ * A specific model, e.g. "anthropic/claude-sonnet-5.5" — see providers.ts for
+ * the provider half of this. Kept as a plain string (not a fixed union) since
+ * the real set of valid values comes from a live catalog (model-catalog.ts)
+ * that changes over time; providers.ts's PROVIDERS list is the fixed part.
+ */
+export type TargetModel = string;
 
 export const PROMPT_CATEGORIES = [
   "website-development",
@@ -67,7 +65,7 @@ export interface PromptConfig {
 }
 
 export const DEFAULT_PROMPT_CONFIG: PromptConfig = {
-  targetModel: "claude",
+  targetModel: "anthropic/claude-sonnet-5.5",
   category: "general",
   detail: "standard",
   includeEdgeCases: false,

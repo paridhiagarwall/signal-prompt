@@ -89,6 +89,11 @@ export default defineConfig({
             // isE2ETestBypassActive()'s doc comment for why it can't reach a real
             // deployment.
             E2E_TEST_BYPASS_AUTH: "1",
+            // Deterministic for the same reason as the provider keys above —
+            // without this, every test that loads /app would make this app's
+            // server issue a real outbound call to OpenRouter. See
+            // src/lib/ai/model-catalog.ts.
+            E2E_DISABLE_LIVE_MODEL_FETCH: "1",
           },
         },
         {
