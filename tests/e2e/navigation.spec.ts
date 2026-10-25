@@ -154,6 +154,39 @@ test.describe("navigation", () => {
   });
 });
 
+test.describe("desktop sidebar collapse", () => {
+  test("toggling collapses nav labels to an icon rail, expands them back, and the choice survives a reload", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "collapse/expand is desktop-only; mobile uses the nav drawer instead");
+    await page.goto("/app");
+
+    const templatesLink = page.getByRole("link", { name: "Templates", exact: true });
+    await expect(templatesLink).toBeVisible();
+
+    const toggle = page.getByRole("button", { name: "Collapse sidebar" });
+    await toggle.click();
+
+    // Collapsed: the label text is gone, but the link is still reachable by
+    // its accessible name (aria-label takes over).
+    await expect(page.getByRole("link", { name: "Templates", exact: true })).toBeVisible();
+    await expect(page.getByText("Templates", { exact: true })).not.toBeVisible();
+
+    const expandToggle = page.getByRole("button", { name: "Expand sidebar" });
+    await expect(expandToggle).toBeVisible();
+
+    await page.reload();
+    // The collapsed preference persisted across the reload.
+    await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
+    await expect(page.getByText("Templates", { exact: true })).not.toBeVisible();
+
+    await page.getByRole("button", { name: "Expand sidebar" }).click();
+    await expect(page.getByText("Templates", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
+  });
+});
+
 test.describe("app shell requires sign-in", () => {
   // Every other test in this file (and the rest of tests/e2e) runs with the
   // default x-e2e-bypass-auth: "1" header (see playwright.config.ts), which
