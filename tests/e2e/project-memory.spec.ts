@@ -76,4 +76,45 @@ test.describe("project memory (guest/local mode)", () => {
     await expect(page.getByText("Fact unique to project A")).not.toBeVisible();
     await expect(page.getByText(/Project memory \(/)).not.toBeVisible();
   });
+
+  test("many facts (5+) all persist across a page reload and all reach generation", async ({ page, isMobile }) => {
+    test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
+
+    await page.goto("/app/history");
+    await page.getByRole("button", { name: "Manage projects" }).click();
+    const projectName = `Memory depth test ${Date.now()}`;
+    await page.getByRole("dialog").getByPlaceholder("New project name…").fill(projectName);
+    await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
+    await expect(page.getByRole("dialog").getByText(projectName, { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.goto("/app");
+    await page.getByLabel("Project", { exact: true }).click();
+    await page.getByRole("option", { name: projectName }).click();
+
+    const facts = Array.from({ length: 5 }, (_, i) => `Fact-${i + 1}-${Date.now()}`);
+    for (const fact of facts) {
+      await page.getByPlaceholder("e.g. Our stack is Next.js and Supabase").fill(fact);
+      await page.getByRole("button", { name: "Remember" }).click();
+      await expect(page.locator("span").filter({ hasText: fact })).toBeVisible();
+    }
+    await expect(page.getByText("Project memory (5)")).toBeVisible();
+
+    // Reload the page entirely — facts live in localStorage, not component state.
+    await page.reload();
+    await page.getByLabel("Project", { exact: true }).click();
+    await page.getByRole("option", { name: projectName }).click();
+    await expect(page.getByText("Project memory (5)")).toBeVisible();
+    for (const fact of facts) {
+      await expect(page.locator("span").filter({ hasText: fact })).toBeVisible();
+    }
+
+    await page.getByLabel("What are you trying to get out of this?").fill("Generate with all 5 facts");
+    await page.getByRole("button", { name: "Generate prompt" }).click();
+    const output = page.getByLabel("Generated prompt, editable");
+    await expect(output).toBeVisible();
+    for (const fact of facts) {
+      await expect(output).toHaveValue(new RegExp(fact));
+    }
+  });
 });

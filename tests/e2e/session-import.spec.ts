@@ -48,4 +48,28 @@ test.describe("session import (demo mode)", () => {
     await expect(page.getByText("Imported as plain text.")).toBeVisible();
     await expect(page.getByText("Added sources (1)")).toBeVisible();
   });
+
+  test("uploading a .json file (not just pasting) reads and parses its content", async ({ page }) => {
+    const exportJson = JSON.stringify([
+      { role: "user", content: "unique-uploaded-file-marker-99" },
+      { role: "assistant", content: "Got it, noted." },
+    ]);
+
+    await page.goto("/app");
+    await page.getByRole("tab", { name: "Import session" }).click();
+    await page
+      .locator('input[type="file"]')
+      .setInputFiles({ name: "chat-export.json", mimeType: "application/json", buffer: Buffer.from(exportJson) });
+
+    // The file's content is read into the textarea automatically.
+    await expect(page.getByPlaceholder("Paste JSON or plain conversation text here…")).toHaveValue(exportJson);
+
+    await page.getByRole("button", { name: "Add source" }).click();
+    await expect(page.getByText("Imported 2 messages (chat export).")).toBeVisible();
+    await expect(page.getByText("chat-export.json", { exact: true })).toBeVisible(); // uploaded filename used as the source label
+
+    await page.getByLabel("What are you trying to get out of this?").fill("Summarize this");
+    await page.getByRole("button", { name: "Generate prompt" }).click();
+    await expect(page.getByLabel("Generated prompt, editable")).toHaveValue(/unique-uploaded-file-marker-99/);
+  });
 });
