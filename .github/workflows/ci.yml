@@ -85,18 +85,35 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
-      deployments: read
       pull-requests: read
-      statuses: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: Wait for Vercel preview deployment
+      - name: Wait for Vercel's preview-ready PR comment
         id: wait-for-preview
-        uses: patrickedqvist/wait-for-vercel-preview@v1.3.1
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          max_timeout: 300
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # This repo's Vercel integration reports status via a PR comment + check run,
+        # not the GitHub Deployments API (confirmed empty for every commit here), so
+        # we read the comment directly instead of relying on an action built for the
+        # Deployments API.
+        run: |
+          for i in $(seq 1 30); do
+            comment=$(gh pr view "${{ github.event.pull_request.number }}" --json comments \
+              --jq '[.comments[] | select(.author.login == "vercel")] | last | .body // ""')
+            if echo "$comment" | grep -q "status/ready.svg"; then
+              url=$(echo "$comment" | grep -oE 'https://[a-zA-Z0-9.-]+\.vercel\.app' | head -1)
+              if [ -n "$url" ]; then
+                echo "Found ready preview URL: $url"
+                echo "url=$url" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            echo "Preview not ready yet (attempt $i/30), waiting 10s..."
+            sleep 10
+          done
+          echo "::error::Timed out waiting for Vercel's preview-ready PR comment"
+          exit 1
 
       - uses: actions/setup-node@v4
         with:
