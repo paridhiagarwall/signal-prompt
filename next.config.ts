@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   // Caught by Playwright (tests/e2e/navigation.spec.ts), confirmed by toggling this off.
   cacheComponents: false,
   partialPrefetching: false,
+  // playwright.config.ts runs two builds of this same project concurrently (one demo-mode,
+  // one with real Supabase config for the auth test suite) — without separate output
+  // directories, both `next build` processes would race on writing the same .next/,
+  // corrupting it.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
     rules: {
       "*.css": {

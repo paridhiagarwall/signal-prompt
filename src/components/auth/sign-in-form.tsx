@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInWithPassword } from "@/lib/supabase/auth-actions";
+import type { AuthResult } from "@/lib/supabase/auth-actions";
 
 export function SignInForm() {
   const router = useRouter();
@@ -20,7 +20,19 @@ export function SignInForm() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
-    const result = await signInWithPassword(email, password);
+    let result: AuthResult;
+    try {
+      const res = await fetch("/api/auth/sign-in", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      result = await res.json();
+    } catch {
+      setSubmitting(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     setSubmitting(false);
     if (result.error) {
       setError(result.error);

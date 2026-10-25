@@ -7,7 +7,7 @@ import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signUpWithPassword } from "@/lib/supabase/auth-actions";
+import type { AuthResult } from "@/lib/supabase/auth-actions";
 
 export function SignUpForm() {
   const router = useRouter();
@@ -27,7 +27,19 @@ export function SignUpForm() {
     }
 
     setSubmitting(true);
-    const result = await signUpWithPassword(email, password);
+    let result: AuthResult;
+    try {
+      const res = await fetch("/api/auth/sign-up", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      result = await res.json();
+    } catch {
+      setSubmitting(false);
+      setError("Couldn't reach the server. Check your connection and try again.");
+      return;
+    }
     setSubmitting(false);
 
     if (result.error) {
