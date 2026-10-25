@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Mic, Image as ImageIcon, FileText } from "lucide-react";
+import { motion, type Easing, type Variants } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -9,6 +12,18 @@ import {
   HERO_SUPPORTING,
 } from "@/lib/brand";
 
+const EASE: Easing = [0.16, 1, 0.3, 1];
+
+const CONTAINER: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+};
+
+const ITEM: Variants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
+};
+
 export function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-border">
@@ -17,14 +32,20 @@ export function Hero() {
         className="pointer-events-none absolute -right-24 top-0 -z-10 h-[460px] w-[640px] bg-[radial-gradient(closest-side,theme(colors.accent)_0%,transparent_100%)] opacity-70"
       />
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-24 lg:pb-28">
-        <div>
-          <h1 className="text-balance font-sans text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">
+        <motion.div initial="hidden" animate="show" variants={CONTAINER}>
+          <motion.h1
+            variants={ITEM}
+            className="text-balance font-sans text-4xl font-bold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]"
+          >
             {HERO_HEADLINE}
-          </h1>
-          <p className="mt-5 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground">
+          </motion.h1>
+          <motion.p
+            variants={ITEM}
+            className="mt-5 max-w-lg text-pretty text-lg leading-relaxed text-muted-foreground"
+          >
             {HERO_SUPPORTING}
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          </motion.p>
+          <motion.div variants={ITEM} className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button
               size="lg"
               asChild
@@ -43,13 +64,19 @@ export function Hero() {
             >
               <Link href="/templates">{HERO_SECONDARY_CTA}</Link>
             </Button>
-          </div>
-          <p className="mt-6 text-xs text-muted-foreground">
+          </motion.div>
+          <motion.p variants={ITEM} className="mt-6 text-xs text-muted-foreground">
             No credit card. Runs in demo mode locally — nothing leaves your browser.
-          </p>
-        </div>
+          </motion.p>
+        </motion.div>
 
-        <ProductPreview />
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, ease: EASE, delay: 0.25 }}
+        >
+          <ProductPreview />
+        </motion.div>
       </div>
     </section>
   );

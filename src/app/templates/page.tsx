@@ -76,7 +76,7 @@ export default function TemplatesPage() {
             {filtered.map((template) => (
               <div
                 key={template.id}
-                className="flex flex-col rounded-xl border border-border bg-card p-5"
+                className="flex flex-col rounded-xl border border-border bg-card p-5 transition-colors duration-300 hover:border-primary/50"
               >
                 <Badge variant="outline" className="w-fit text-[10px]">
                   {PROMPT_CATEGORY_LABELS[template.category]}

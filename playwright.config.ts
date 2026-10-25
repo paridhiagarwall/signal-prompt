@@ -22,6 +22,10 @@ export default defineConfig({
     baseURL: BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Deterministic, fast runs: the app's motion system (MotionConfig
+    // reducedMotion="user") jumps straight to each animation's end state
+    // under this, so tests never race a fade/stagger transition.
+    reducedMotion: "reduce",
     ...(bypassSecret
       ? { extraHTTPHeaders: { "x-vercel-protection-bypass": bypassSecret } }
       : {}),

@@ -10,6 +10,7 @@ import { TemplateTeaser } from "@/components/marketing/template-teaser";
 import { PricingSection } from "@/components/marketing/pricing-section";
 import { Faq } from "@/components/marketing/faq";
 import { ClosingCta } from "@/components/marketing/closing-cta";
+import { Reveal } from "@/components/motion/reveal";
 
 export default function HomePage() {
   return (
@@ -17,15 +18,33 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <HowItWorks />
-        <SupportedInputs />
-        <TargetModels />
-        <ExampleTransformations />
-        <Features />
-        <TemplateTeaser />
-        <PricingSection />
-        <Faq />
-        <ClosingCta />
+        <Reveal>
+          <HowItWorks />
+        </Reveal>
+        <Reveal>
+          <SupportedInputs />
+        </Reveal>
+        <Reveal>
+          <TargetModels />
+        </Reveal>
+        <Reveal>
+          <ExampleTransformations />
+        </Reveal>
+        <Reveal>
+          <Features />
+        </Reveal>
+        <Reveal>
+          <TemplateTeaser />
+        </Reveal>
+        <Reveal>
+          <PricingSection />
+        </Reveal>
+        <Reveal>
+          <Faq />
+        </Reveal>
+        <Reveal>
+          <ClosingCta />
+        </Reveal>
       </main>
       <SiteFooter />
     </>
