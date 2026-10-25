@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, DM_Serif_Display, Geist_Mono } from "next/font/google";
+import { MotionConfig } from "motion/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -37,12 +38,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <AuthProvider>
-            <TooltipProvider delayDuration={200}>
-              {children}
-              <Toaster position="bottom-right" />
-            </TooltipProvider>
-          </AuthProvider>
+          <MotionConfig reducedMotion="user">
+            <AuthProvider>
+              <TooltipProvider delayDuration={200}>
+                {children}
+                <Toaster position="bottom-right" />
+              </TooltipProvider>
+            </AuthProvider>
+          </MotionConfig>
         </ThemeProvider>
       </body>
     </html>
