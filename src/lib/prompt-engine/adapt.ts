@@ -17,7 +17,7 @@ export interface TargetAdaptation {
 export const TARGET_ADAPTATIONS: Record<ProviderId, TargetAdaptation> = {
   anthropic: {
     framingNote:
-      "Work from the context and constraints below. Ask only if something blocks the task; otherwise make a reasonable, stated assumption and continue.",
+      "Use the context and rules below. If something blocks you, ask. Otherwise, make a sensible assumption, say what you assumed, and keep going.",
     closingNote:
       "Keep responses direct and structured. Flag any assumption you had to make.",
     outputFormatHint: "clear prose with structured sections where useful",
