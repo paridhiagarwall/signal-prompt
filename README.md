@@ -91,11 +91,16 @@ the Server Action that calls the provider, and overrides the shared
   proxy, and the `prompts`/`preferences` repositories (auth-checked server-side,
   never trusting a client-supplied user id).
 - `src/lib/prompt-library.ts` / `settings-library.ts` / `projects-library.ts`
-  — single call sites for save/list/delete/rename/duplicate/move; branch to
-  Supabase when signed in, else `src/lib/storage/` (localStorage), unchanged
-  either way from the UI's view. Prompts optionally belong to a project
+  / `prompt-versions-library.ts` — single call sites for
+  save/list/delete/rename/duplicate/move/version-history; branch to Supabase
+  when signed in, else `src/lib/storage/` (localStorage), unchanged either
+  way from the UI's view. Prompts optionally belong to a project
   (`GeneratedPrompt.projectId`); deleting a project ungroups its prompts in
-  both backends, never deletes them.
+  both backends, never deletes them. Every save that changes a prompt's
+  markdown is snapshotted (DB trigger in the cloud, by hand in
+  `storage/prompt-versions.ts` locally) — My prompts' "Version history" lists
+  them read-only, with "Restore" creating a new version rather than
+  overwriting history.
 - `src/store/workspace-store.ts` — Zustand store wiring the workspace UI to
   the engine.
 - `src/app/` — routes: `/` marketing, `/app` workspace, `/app/history` saved

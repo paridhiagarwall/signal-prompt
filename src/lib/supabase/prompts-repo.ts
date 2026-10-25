@@ -147,6 +147,37 @@ export async function renameCloudPrompt(id: string, title: string): Promise<Clou
   return { data: rowToPrompt(data as PromptRow), error: null };
 }
 
+export interface CloudPromptVersion {
+  version: number;
+  markdown: string;
+  createdAt: string;
+}
+
+/** Reads from prompt_versions — a read-only snapshot history written by the
+ * prompts_snapshot_version trigger (see migration 0001_init.sql), never by
+ * the app directly. */
+export async function listCloudPromptVersions(promptId: string): Promise<CloudResult<CloudPromptVersion[]>> {
+  const { supabase, user, authError } = await requireUser();
+  if (!user) return { data: null, error: authError };
+
+  const { data, error } = await supabase
+    .from("prompt_versions")
+    .select("version, markdown, created_at")
+    .eq("prompt_id", promptId)
+    .eq("user_id", user.id)
+    .order("version", { ascending: false });
+
+  if (error) return { data: null, error: error.message };
+  return {
+    data: (data as { version: number; markdown: string; created_at: string }[]).map((r) => ({
+      version: r.version,
+      markdown: r.markdown,
+      createdAt: r.created_at,
+    })),
+    error: null,
+  };
+}
+
 export async function moveCloudPrompt(id: string, projectId: string | null): Promise<CloudResult<GeneratedPrompt>> {
   const { supabase, user, authError } = await requireUser();
   if (!user) return { data: null, error: authError };
