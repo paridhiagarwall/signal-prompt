@@ -1,12 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TEMPLATES } from "@/lib/templates";
 import { PROMPT_CATEGORY_LABELS } from "@/lib/prompt-engine";
+import { useAuth } from "@/components/auth/auth-provider";
 
 export function TemplateTeaser() {
   const featured = TEMPLATES.slice(0, 4);
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
 
   return (
     <section className="border-b border-border py-20">
@@ -32,7 +37,11 @@ export function TemplateTeaser() {
           {featured.map((template) => (
             <Link
               key={template.id}
-              href={`/app?template=${template.id}`}
+              href={
+                signedIn
+                  ? `/app?template=${template.id}`
+                  : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
+              }
               className="group flex flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
             >
               <Badge variant="outline" className="w-fit text-[10px]">

@@ -16,10 +16,13 @@ import {
 } from "@/components/ui/select";
 import { TEMPLATES } from "@/lib/templates";
 import { PROMPT_CATEGORIES, PROMPT_CATEGORY_LABELS, TARGET_MODEL_LABELS, type PromptCategory } from "@/lib/prompt-engine";
+import { useAuth } from "@/components/auth/auth-provider";
 
 export default function TemplatesPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PromptCategory | "all">("all");
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
 
   const filtered = useMemo(() => {
     return TEMPLATES.filter((t) => {
@@ -93,7 +96,11 @@ export default function TemplatesPage() {
                   ))}
                 </div>
                 <Link
-                  href={`/app?template=${template.id}`}
+                  href={
+                    signedIn
+                      ? `/app?template=${template.id}`
+                      : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
+                  }
                   className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
                 >
                   Use template

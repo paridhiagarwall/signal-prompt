@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
 
-export function SignUpForm() {
+/** Only an internal path is a safe post-sign-up redirect; anything else falls back to /app. */
+function safeNext(value: string | null): string {
+  if (value && value.startsWith("/") && !value.startsWith("//")) return value;
+  return "/app";
+}
+
+function SignUpFormInner() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +57,7 @@ export function SignUpForm() {
       setNeedsConfirmation(true);
       return;
     }
-    router.push("/app");
+    router.push(next);
     router.refresh();
   }
 
@@ -63,7 +70,9 @@ export function SignUpForm() {
           We sent a confirmation link to {email}. Click it to activate your account, then sign in.
         </p>
         <Button asChild variant="outline" className="mt-1">
-          <Link href="/login">Back to sign in</Link>
+          <Link href={next === "/app" ? "/login" : `/login?next=${encodeURIComponent(next)}`}>
+            Back to sign in
+          </Link>
         </Button>
       </div>
     );
@@ -109,10 +118,21 @@ export function SignUpForm() {
 
       <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-primary">
+        <Link
+          href={next === "/app" ? "/login" : `/login?next=${encodeURIComponent(next)}`}
+          className="font-medium text-primary"
+        >
           Sign in
         </Link>
       </p>
     </form>
+  );
+}
+
+export function SignUpForm() {
+  return (
+    <Suspense fallback={null}>
+      <SignUpFormInner />
+    </Suspense>
   );
 }

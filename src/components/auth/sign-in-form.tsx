@@ -1,16 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
 
-export function SignInForm() {
+/** Only an internal path is a safe post-sign-in redirect; anything else falls back to /app. */
+function safeNext(value: string | null): string {
+  if (value && value.startsWith("/") && !value.startsWith("//")) return value;
+  return "/app";
+}
+
+function SignInFormInner() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +45,7 @@ export function SignInForm() {
       setError(result.error);
       return;
     }
-    router.push("/app");
+    router.push(next);
     router.refresh();
   }
 
@@ -80,10 +87,21 @@ export function SignInForm() {
 
       <p className="text-center text-sm text-muted-foreground">
         No account?{" "}
-        <Link href="/signup" className="font-medium text-primary">
+        <Link
+          href={next === "/app" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
+          className="font-medium text-primary"
+        >
           Create one
         </Link>
       </p>
     </form>
+  );
+}
+
+export function SignInForm() {
+  return (
+    <Suspense fallback={null}>
+      <SignInFormInner />
+    </Suspense>
   );
 }

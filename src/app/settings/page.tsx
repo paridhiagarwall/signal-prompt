@@ -30,6 +30,17 @@ import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/storage/settings";
 import { loadSettings, persistSettings } from "@/lib/settings-library";
 import { useAuth } from "@/components/auth/auth-provider";
 import { signOut } from "@/lib/supabase/auth-actions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
 
 export default function SettingsPage() {
@@ -164,10 +175,26 @@ export default function SettingsPage() {
                     <p className="truncate text-sm font-medium text-foreground">{user.email}</p>
                     <p className="text-xs text-muted-foreground">Signed in</p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={handleSignOut} className="shrink-0 gap-1.5">
-                    <LogOut className="h-3.5 w-3.5" />
-                    Sign out
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" size="sm" className="shrink-0 gap-1.5">
+                        <LogOut className="h-3.5 w-3.5" />
+                        Sign out
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Sign out?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          You&apos;ll need to sign in again to reach your synced prompts.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-3">

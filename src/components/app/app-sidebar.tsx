@@ -16,6 +16,17 @@ import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 import { signOut } from "@/lib/supabase/auth-actions";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const NAV_ITEMS = [
   { href: "/app", label: "New prompt", icon: FilePlus2, exact: true },
@@ -81,16 +92,31 @@ export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <p className="truncate text-xs font-medium text-sidebar-foreground">{user.email}</p>
               <p className="truncate text-[11px] text-sidebar-foreground/60">Synced to your account</p>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={handleSignOut}
-              aria-label="Sign out"
-              className="shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Sign out"
+                  className="shrink-0 text-sidebar-foreground/60 hover:text-sidebar-foreground"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Sign out?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    You&apos;ll need to sign in again to reach your synced prompts.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         ) : (
           <div className="flex items-center gap-2.5 rounded-lg bg-sidebar-accent/50 px-3 py-2.5">

@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/auth/auth-provider";
 
 const TIERS = [
   {
@@ -63,6 +66,9 @@ const TIERS = [
 ];
 
 export function PricingSection({ withHeading = true }: { withHeading?: boolean }) {
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
+
   return (
     <section id="pricing" className="py-20">
       <div className="mx-auto max-w-6xl px-5">
@@ -112,7 +118,11 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
                 className="mt-6"
                 variant={tier.highlighted ? "default" : "outline"}
               >
-                <Link href="/app">{tier.cta}</Link>
+                {tier.cta === "Start creating" && !signedIn ? (
+                  <Link href="/signup">Sign up</Link>
+                ) : (
+                  <Link href="/app">{tier.cta}</Link>
+                )}
               </Button>
             </div>
           ))}
