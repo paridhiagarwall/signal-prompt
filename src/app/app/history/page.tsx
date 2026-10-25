@@ -65,7 +65,7 @@ export default function HistoryPage() {
   const [renameValue, setRenameValue] = useState("");
 
   const [projects, setProjects] = useState<Project[]>([]);
-  const [projectFilter, setProjectFilter] = useState<string>("all");
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const [manageOpen, setManageOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [creatingProject, setCreatingProject] = useState(false);
@@ -105,14 +105,44 @@ export default function HistoryPage() {
     return prompts.filter((p) => {
       const matchesQuery = p.title.toLowerCase().includes(query.toLowerCase());
       const matchesCategory = category === "all" || p.category === category;
-      const matchesProject =
-        projectFilter === "all" ||
-        (projectFilter === "ungrouped" ? !p.projectId : p.projectId === projectFilter);
-      return matchesQuery && matchesCategory && matchesProject;
+      return matchesQuery && matchesCategory;
     });
-  }, [prompts, query, category, projectFilter]);
+  }, [prompts, query, category]);
 
   const projectName = (id: string | null | undefined) => projects.find((p) => p.id === id)?.name ?? null;
+
+  // My project > list of projects > sublist of prompts: group the (already
+  // search/category-filtered) prompts under each project, Ungrouped first.
+  // Only built when the user actually has projects — with none, a flat list
+  // (no group headers) is simpler and avoids a redundant "Ungrouped" label
+  // everyone would otherwise see on day one.
+  const groups = useMemo(() => {
+    if (projects.length === 0) return null;
+    const byProject = new Map<string | null, GeneratedPrompt[]>();
+    for (const p of filtered) {
+      const key = p.projectId ?? null;
+      const list = byProject.get(key);
+      if (list) list.push(p);
+      else byProject.set(key, [p]);
+    }
+    const result: { key: string; name: string; prompts: GeneratedPrompt[] }[] = [];
+    const ungrouped = byProject.get(null);
+    if (ungrouped && ungrouped.length > 0) result.push({ key: "ungrouped", name: "Ungrouped", prompts: ungrouped });
+    for (const proj of projects) {
+      const list = byProject.get(proj.id);
+      if (list && list.length > 0) result.push({ key: proj.id, name: proj.name, prompts: list });
+    }
+    return result;
+  }, [filtered, projects]);
+
+  function toggleGroup(key: string) {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   async function handleCreateProject() {
     // Guards against Enter-then-click (or a rapid double-press) firing this
@@ -150,7 +180,6 @@ export default function HistoryPage() {
       toast.error(`Couldn't delete project: ${error}`);
     } else {
       setProjects(data);
-      if (projectFilter === projectDeleteTarget.id) setProjectFilter("all");
       // Prompts that were in this project are now ungrouped server/local-side —
       // reflect that without a full reload.
       setPrompts((prev) =>
@@ -235,6 +264,88 @@ export default function HistoryPage() {
     }
   }
 
+  function renderPromptList(list: GeneratedPrompt[]) {
+    return (
+      <ul className="space-y-3">
+        {list.map((prompt) => (
+          <li
+            key={prompt.id}
+            className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5"
+          >
+            <button
+              type="button"
+              onClick={() => reopen(prompt)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium text-foreground">
+                  {prompt.title}
+                </span>
+                <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline" className="text-[10px]">
+                    {PROMPT_CATEGORY_LABELS[prompt.category]}
+                  </Badge>
+                  <Badge variant="outline" className="text-[10px]">
+                    {formatTargetModelShort(prompt.targetModel)}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">
+                    Updated {new Date(prompt.updatedAt).toLocaleDateString()}
+                  </span>
+                </span>
+              </span>
+            </button>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${prompt.title}`}>
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() => {
+                    setRenameTarget(prompt);
+                    setRenameValue(prompt.title);
+                  }}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => handleDuplicate(prompt.id)}>
+                  <Copy className="h-3.5 w-3.5" />
+                  Duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    setMoveTarget(prompt);
+                    setMoveProjectId(prompt.projectId ?? "none");
+                  }}
+                >
+                  <FolderInput className="h-3.5 w-3.5" />
+                  Move to project
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => openHistory(prompt)}>
+                  <History className="h-3.5 w-3.5" />
+                  Version history
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setDeleteTarget(prompt)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
       <h1 className="text-xl font-semibold text-foreground">My prompts</h1>
@@ -274,20 +385,6 @@ export default function HistoryPage() {
             {PROMPT_CATEGORIES.map((c) => (
               <SelectItem key={c} value={c}>
                 {PROMPT_CATEGORY_LABELS[c]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={projectFilter} onValueChange={setProjectFilter}>
-          <SelectTrigger className="w-full sm:w-56">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All projects</SelectItem>
-            <SelectItem value="ungrouped">Ungrouped</SelectItem>
-            {projects.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
               </SelectItem>
             ))}
           </SelectContent>
@@ -341,87 +438,36 @@ export default function HistoryPage() {
             </Button>
           )}
         </div>
+      ) : groups ? (
+        <div className="mt-6 space-y-6">
+          {groups.map((group) => {
+            const isCollapsed = collapsedGroups.has(group.key);
+            return (
+              <section key={group.key}>
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  aria-expanded={!isCollapsed}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-left"
+                >
+                  <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <FolderOpen className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
+                    {group.name}
+                    <span className="font-normal text-muted-foreground">({group.prompts.length})</span>
+                  </span>
+                  {isCollapsed ? (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </button>
+                {!isCollapsed && <div className="mt-3">{renderPromptList(group.prompts)}</div>}
+              </section>
+            );
+          })}
+        </div>
       ) : (
-        <ul className="mt-6 space-y-3">
-          {filtered.map((prompt) => (
-            <li
-              key={prompt.id}
-              className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5"
-            >
-              <button
-                type="button"
-                onClick={() => reopen(prompt)}
-                className="flex min-w-0 flex-1 items-center gap-3 text-left"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                  <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-foreground">
-                    {prompt.title}
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" className="text-[10px]">
-                      {PROMPT_CATEGORY_LABELS[prompt.category]}
-                    </Badge>
-                    <Badge variant="outline" className="text-[10px]">
-                      {formatTargetModelShort(prompt.targetModel)}
-                    </Badge>
-                    {projectName(prompt.projectId) && (
-                      <Badge className="text-[10px]">{projectName(prompt.projectId)}</Badge>
-                    )}
-                    <span className="text-[11px] text-muted-foreground">
-                      Updated {new Date(prompt.updatedAt).toLocaleDateString()}
-                    </span>
-                  </span>
-                </span>
-              </button>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Actions for ${prompt.title}`}>
-                    <MoreVertical className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setRenameTarget(prompt);
-                      setRenameValue(prompt.title);
-                    }}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Rename
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDuplicate(prompt.id)}>
-                    <Copy className="h-3.5 w-3.5" />
-                    Duplicate
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setMoveTarget(prompt);
-                      setMoveProjectId(prompt.projectId ?? "none");
-                    }}
-                  >
-                    <FolderInput className="h-3.5 w-3.5" />
-                    Move to project
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => openHistory(prompt)}>
-                    <History className="h-3.5 w-3.5" />
-                    Version history
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => setDeleteTarget(prompt)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-6">{renderPromptList(filtered)}</div>
       )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
