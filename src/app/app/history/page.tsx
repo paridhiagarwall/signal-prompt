@@ -363,7 +363,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-8">
+    <div className="mx-auto max-w-5xl px-5 py-8 2xl:max-w-6xl">
       {effectiveView === null ? (
         <>
           <div className="flex items-start justify-between gap-3">
