@@ -17,12 +17,16 @@ test.describe("version history (guest/local mode)", () => {
     const originalContent = await output.inputValue();
 
     await page.getByRole("button", { name: "Save prompt" }).click();
-    await expect(page.getByText("Saved to My prompts.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    // Edit and save again so there are two genuinely different versions.
+    // Edit and save again so there are two genuinely different versions. The
+    // first save's toast may still be dismissing, so assert on the button's
+    // own state (not the toast, which can stack and become ambiguous) for
+    // this second save.
     await output.fill(`${originalContent}\n\nEdited after first save.`);
+    await expect(page.getByRole("button", { name: "Save prompt" })).toBeVisible();
     await page.getByRole("button", { name: "Save prompt" }).click();
-    await expect(page.getByText("Saved to My prompts.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
     await page.getByRole("link", { name: "My prompts" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
