@@ -159,7 +159,18 @@ export function isProviderConfigured(): boolean {
   return Boolean(process.env.OLLAMA_API_KEY || process.env.ANTHROPIC_API_KEY);
 }
 
-export function getConfiguredProvider(): AIProvider | null {
+export interface ProviderOverride {
+  provider: "anthropic" | "ollama";
+  apiKey: string;
+}
+
+/** `override` is a signed-in user's own BYOK key (see byok-repo.ts) — takes
+ * priority over the shared server-configured provider when present. */
+export function getConfiguredProvider(override?: ProviderOverride | null): AIProvider | null {
+  if (override) {
+    return override.provider === "anthropic" ? anthropicProvider(override.apiKey) : ollamaProvider(override.apiKey);
+  }
+
   const ollamaKey = process.env.OLLAMA_API_KEY;
   if (ollamaKey) return ollamaProvider(ollamaKey);
 
