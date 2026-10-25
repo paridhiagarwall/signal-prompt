@@ -51,7 +51,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           {signedIn ? (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="outline" asChild>
                 <Link href="/app/history">My prompts</Link>
               </Button>
               <Button asChild>
@@ -60,7 +60,7 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <Button variant="ghost" asChild>
+              <Button variant="outline" asChild>
                 <Link href="/login">Sign in</Link>
               </Button>
               <Button asChild>

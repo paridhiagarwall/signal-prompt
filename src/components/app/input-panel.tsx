@@ -72,7 +72,7 @@ export function InputPanel() {
       <div className="space-y-3">
         <Label>Source material</Label>
         <Tabs defaultValue="text">
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-muted p-1">
+          <TabsList className="h-auto! w-full flex-wrap justify-start gap-1 bg-muted p-1">
             {TABS.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value} className="gap-1.5 text-xs">
                 <tab.icon className="h-3.5 w-3.5" strokeWidth={1.75} />
