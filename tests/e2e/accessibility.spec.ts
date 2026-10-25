@@ -5,21 +5,32 @@ import { test, expect, type Page } from "@playwright/test";
  * it does. Checks the accessible name computed from aria-label/aria-labelledby,
  * not just that one is present in markup (so a stray aria-label="" still fails). */
 async function expectNoUnlabeledIconControls(page: Page) {
-  const unlabeled = await page.evaluate(() => {
-    const controls = Array.from(document.querySelectorAll<HTMLElement>("button, a[href]"));
-    return controls
-      .filter((el) => {
-        const text = (el.textContent ?? "").trim();
-        if (text.length > 0) return false; // has visible text, not icon-only
-        const svg = el.querySelector("svg");
-        if (!svg) return false; // not an icon control at all
-        const label = el.getAttribute("aria-label")?.trim();
-        const labelledBy = el.getAttribute("aria-labelledby");
-        return !label && !labelledBy;
-      })
-      .map((el) => el.outerHTML.slice(0, 120));
-  });
-  expect(unlabeled, `Icon-only controls with no accessible name:\n${unlabeled.join("\n")}`).toEqual([]);
+  // expect.poll rather than a one-shot evaluate: some controls (e.g. Radix
+  // Select triggers whose SelectValue hasn't rendered its text yet, or a
+  // Select still disabled during an async settings load) are legitimately
+  // textless for a moment right after navigation — not an a11y bug, just
+  // hydration not finished. Retrying rides that out; a control still
+  // unlabeled once the page has genuinely settled is a real failure.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const controls = Array.from(document.querySelectorAll<HTMLElement>("button, a[href]"));
+          return controls
+            .filter((el) => {
+              const text = (el.textContent ?? "").trim();
+              if (text.length > 0) return false; // has visible text, not icon-only
+              const svg = el.querySelector("svg");
+              if (!svg) return false; // not an icon control at all
+              const label = el.getAttribute("aria-label")?.trim();
+              const labelledBy = el.getAttribute("aria-labelledby");
+              return !label && !labelledBy;
+            })
+            .map((el) => el.outerHTML.slice(0, 120));
+        }),
+      { timeout: 5000 }
+    )
+    .toEqual([]);
 }
 
 async function expectNoHorizontalScroll(page: Page) {
