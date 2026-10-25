@@ -1,23 +1,23 @@
 const FAQS = [
   {
     q: "Do I need an account to try it?",
-    a: "Yes. Every feature, including the workspace, templates, and settings, requires a free, signed-in account. Sessions time out automatically after an hour, so you'll need to sign back in.",
+    a: "Yes. The workspace, templates, and settings all need a free account. Sessions expire after an hour, so you'll sometimes need to sign back in.",
   },
   {
     q: "Does SignalPrompt actually call Claude, ChatGPT, or other models?",
-    a: "Only when a provider is configured on the server. Without one, SignalPrompt runs in demo mode: it builds a structured prompt deterministically and never claims a model call happened.",
+    a: "Only if an AI provider is set up on the server. If not, SignalPrompt runs in demo mode — it builds a structured prompt on its own and never pretends it called a real model.",
   },
   {
     q: "Can it transcribe my voice notes or read my screenshots automatically?",
-    a: "That requires a configured transcription or vision provider. Without one, you can paste a transcript or describe the screenshot yourself, and SignalPrompt tells you which step was manual.",
+    a: "Only if a transcription or vision provider is set up. If not, you can paste the transcript or describe the screenshot yourself — SignalPrompt tells you which step you did manually.",
   },
   {
     q: "Is my saved prompt library synced across devices?",
-    a: "Yes. Since every account is signed in, saved prompts, versions, and templates sync to your account and follow you across devices.",
+    a: "Yes. Saved prompts, versions, and templates are tied to your account, so they follow you across devices.",
   },
   {
     q: "Is SignalPrompt affiliated with Anthropic, OpenAI, or Meta?",
-    a: "No. SignalPrompt adapts prompts for these models' typical conventions but has no official partnership with any of them.",
+    a: "No. SignalPrompt shapes prompts to match how these models usually expect instructions, but it has no official partnership with any of them.",
   },
 ];
 

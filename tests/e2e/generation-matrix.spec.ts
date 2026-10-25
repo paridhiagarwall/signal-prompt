@@ -37,14 +37,14 @@ async function mockModelsEndpoint(page: Page) {
 const TARGET_CASES: Array<{ provider: string; distinctiveText: RegExp }> = [
   { provider: "Anthropic", distinctiveText: /Flag any assumption you had to make/ },
   { provider: "OpenAI", distinctiveText: /Respond using the exact output format requested below/ },
-  { provider: "Google", distinctiveText: /Ground the response in the provided context/ },
-  { provider: "Meta", distinctiveText: /Use the plainest output format that satisfies the request/ },
-  { provider: "Mistral", distinctiveText: /Keep the response focused; avoid unnecessary preamble/ },
-  { provider: "DeepSeek", distinctiveText: /Show the key reasoning steps that led to non-obvious decisions/ },
-  { provider: "xAI", distinctiveText: /Keep the tone direct; flag anything the request leaves ambiguous/ },
-  { provider: "Alibaba (Qwen)", distinctiveText: /Keep the response explicitly structured and self-contained/ },
+  { provider: "Google", distinctiveText: /Base the answer on the context given/ },
+  { provider: "Meta", distinctiveText: /Use the simplest format that answers the request/ },
+  { provider: "Mistral", distinctiveText: /Keep the answer focused — skip the intro/ },
+  { provider: "DeepSeek", distinctiveText: /Show the reasoning behind any decisions that aren't obvious/ },
+  { provider: "xAI", distinctiveText: /Keep the tone direct. Point out anything the request leaves unclear/ },
+  { provider: "Alibaba (Qwen)", distinctiveText: /Keep the answer clearly structured and complete on its own/ },
   { provider: "Amazon", distinctiveText: /Keep the response concise and cost-efficient/ },
-  { provider: "Microsoft", distinctiveText: /within a reasonable length for a small model's context window/ },
+  { provider: "Microsoft", distinctiveText: /short enough to fit this model's context window/ },
 ];
 
 const CATEGORY_CASES: Array<{ option: string; distinctiveHeading: string }> = [
