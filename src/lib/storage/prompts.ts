@@ -1,5 +1,6 @@
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
 import { readLocal, writeLocal } from "./local-store";
+import { deleteLocalPromptVersions, snapshotLocalVersion } from "./prompt-versions";
 
 const KEY = "signalprompt:v1:saved-prompts";
 
@@ -16,18 +17,23 @@ export function getSavedPrompt(id: string): GeneratedPrompt | undefined {
 export function upsertSavedPrompt(prompt: GeneratedPrompt): GeneratedPrompt[] {
   const all = readLocal<GeneratedPrompt[]>(KEY, []);
   const index = all.findIndex((p) => p.id === prompt.id);
+  let saved: GeneratedPrompt;
   if (index >= 0) {
-    all[index] = { ...prompt, updatedAt: new Date().toISOString(), version: all[index].version + 1 };
+    saved = { ...prompt, updatedAt: new Date().toISOString(), version: all[index].version + 1 };
+    all[index] = saved;
   } else {
-    all.push(prompt);
+    saved = prompt;
+    all.push(saved);
   }
   writeLocal(KEY, all);
+  snapshotLocalVersion(saved.id, saved.version, saved.markdown);
   return all;
 }
 
 export function deleteSavedPrompt(id: string): GeneratedPrompt[] {
   const all = readLocal<GeneratedPrompt[]>(KEY, []).filter((p) => p.id !== id);
   writeLocal(KEY, all);
+  deleteLocalPromptVersions(id);
   return all;
 }
 

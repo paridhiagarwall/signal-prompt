@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput } from "lucide-react";
+import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput, History, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,8 +45,9 @@ import {
   type GeneratedPrompt,
   type PromptCategory,
 } from "@/lib/prompt-engine";
-import { deletePrompt, duplicatePrompt, listPrompts, movePrompt, renamePrompt } from "@/lib/prompt-library";
+import { deletePrompt, duplicatePrompt, listPrompts, movePrompt, renamePrompt, savePrompt } from "@/lib/prompt-library";
 import { createProject, deleteProject, listProjects, renameProject, type Project } from "@/lib/projects-library";
+import { listPromptVersions, type PromptVersion } from "@/lib/prompt-versions-library";
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 
@@ -72,6 +73,11 @@ export default function HistoryPage() {
   const [projectDeleteTarget, setProjectDeleteTarget] = useState<Project | null>(null);
   const [moveTarget, setMoveTarget] = useState<GeneratedPrompt | null>(null);
   const [moveProjectId, setMoveProjectId] = useState<string>("none");
+
+  const [historyTarget, setHistoryTarget] = useState<GeneratedPrompt | null>(null);
+  const [historyVersions, setHistoryVersions] = useState<PromptVersion[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [expandedVersion, setExpandedVersion] = useState<number | null>(null);
 
   useEffect(() => {
     if (authLoading) return;
@@ -159,6 +165,28 @@ export default function HistoryPage() {
       toast.success(targetId ? `Moved to "${projectName(targetId)}".` : "Removed from project.");
     }
     setMoveTarget(null);
+  }
+
+  async function openHistory(prompt: GeneratedPrompt) {
+    setHistoryTarget(prompt);
+    setExpandedVersion(null);
+    setHistoryLoading(true);
+    const { data, error } = await listPromptVersions(user, prompt.id);
+    setHistoryVersions(data);
+    setHistoryLoading(false);
+    if (error) toast.error(`Couldn't load version history: ${error}`);
+  }
+
+  async function handleRestore(version: PromptVersion) {
+    if (!historyTarget) return;
+    const { data, error } = await savePrompt(user, { ...historyTarget, markdown: version.markdown });
+    if (error || !data) {
+      toast.error(error ?? "Couldn't restore that version.");
+      return;
+    }
+    setPrompts((prev) => prev.map((p) => (p.id === data.id ? data : p)));
+    toast.success(`Restored content from version ${version.version}.`);
+    setHistoryTarget(null);
   }
 
   function reopen(prompt: GeneratedPrompt) {
@@ -371,6 +399,10 @@ export default function HistoryPage() {
                     <FolderInput className="h-3.5 w-3.5" />
                     Move to project
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => openHistory(prompt)}>
+                    <History className="h-3.5 w-3.5" />
+                    Version history
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() => setDeleteTarget(prompt)}
@@ -447,6 +479,75 @@ export default function HistoryPage() {
             </Button>
             <Button onClick={confirmMove}>Move</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!historyTarget} onOpenChange={(open) => !open && setHistoryTarget(null)}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Version history{historyTarget ? ` — ${historyTarget.title}` : ""}</DialogTitle>
+          </DialogHeader>
+
+          {historyLoading ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading history…
+            </p>
+          ) : historyVersions.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No earlier versions — this prompt has only been saved once.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {historyVersions.map((v) => {
+                const isCurrent = historyTarget?.version === v.version;
+                const isExpanded = expandedVersion === v.version;
+                return (
+                  <li key={v.version} className="rounded-lg border border-border">
+                    <div className="flex items-center justify-between gap-2 px-3 py-2">
+                      <button
+                        type="button"
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                        onClick={() => setExpandedVersion(isExpanded ? null : v.version)}
+                      >
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                        )}
+                        <span className="text-sm text-foreground">
+                          Version {v.version}
+                          {isCurrent && (
+                            <Badge variant="outline" className="ml-2 text-[10px]">
+                              Current
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {new Date(v.createdAt).toLocaleString()}
+                        </span>
+                      </button>
+                      {!isCurrent && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="shrink-0 gap-1.5"
+                          onClick={() => handleRestore(v)}
+                        >
+                          <RotateCcw className="h-3.5 w-3.5" />
+                          Restore
+                        </Button>
+                      )}
+                    </div>
+                    {isExpanded && (
+                      <pre className="max-h-56 overflow-auto whitespace-pre-wrap border-t border-border bg-stone/50 px-3 py-2 text-xs text-foreground">
+                        {v.markdown}
+                      </pre>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </DialogContent>
       </Dialog>
 

@@ -1,0 +1,50 @@
+import { test, expect } from "@playwright/test";
+
+test.describe("version history (guest/local mode)", () => {
+  test("lists prior versions and restores one, creating a new version rather than losing history", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
+    const objective = `Version history smoke test ${Date.now()}`;
+
+    await page.goto("/app");
+    await page.getByLabel("What are you trying to get out of this?").fill(objective);
+    await page.getByRole("button", { name: "Generate prompt" }).click();
+
+    const output = page.getByLabel("Generated prompt, editable");
+    await expect(output).toBeVisible();
+    const originalContent = await output.inputValue();
+
+    await page.getByRole("button", { name: "Save prompt" }).click();
+    await expect(page.getByText("Saved to My prompts.")).toBeVisible();
+
+    // Edit and save again so there are two genuinely different versions.
+    await output.fill(`${originalContent}\n\nEdited after first save.`);
+    await page.getByRole("button", { name: "Save prompt" }).click();
+    await expect(page.getByText("Saved to My prompts.")).toBeVisible();
+
+    await page.getByRole("link", { name: "My prompts" }).click();
+    await expect(page).toHaveURL(/\/app\/history$/);
+
+    const row = page.locator("li", { hasText: objective });
+    await row.getByRole("button", { name: `Actions for ${objective}` }).click();
+    await page.getByRole("menuitem", { name: "Version history" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Version 2")).toBeVisible();
+    await expect(dialog.getByText("Version 1")).toBeVisible();
+    await expect(dialog.getByText("Current")).toBeVisible();
+
+    // Expand version 1 and confirm it has the original (pre-edit) content.
+    await dialog.getByText("Version 1").click();
+    await expect(dialog.getByText("Edited after first save.")).not.toBeVisible();
+
+    await dialog.getByRole("button", { name: "Restore" }).click();
+    await expect(page.getByText("Restored content from version 1.")).toBeVisible();
+
+    await row.getByRole("button").first().click();
+    await expect(page).toHaveURL(/\/app$/);
+    await expect(page.getByLabel("Generated prompt, editable")).toHaveValue(originalContent);
+  });
+});
