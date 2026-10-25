@@ -6,7 +6,6 @@ export interface CatalogModel {
 }
 
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
-const MODELS_PER_PROVIDER = 4;
 
 interface OpenRouterModel {
   id: string;
@@ -121,11 +120,10 @@ export async function fetchModelCatalog(): Promise<Record<ProviderId, CatalogMod
     }
 
     for (const providerId of Object.keys(sortKey) as ProviderId[]) {
-      const top = sortKey[providerId]
+      const all = sortKey[providerId]
         .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
-        .slice(0, MODELS_PER_PROVIDER)
         .map((m) => ({ id: m.id, label: cleanLabel(m.name, providerId) }));
-      byProvider[providerId] = top.length > 0 ? top : FALLBACK_CATALOG[providerId];
+      byProvider[providerId] = all.length > 0 ? all : FALLBACK_CATALOG[providerId];
     }
 
     return byProvider;
