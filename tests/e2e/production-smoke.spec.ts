@@ -45,29 +45,19 @@ test.describe("production smoke", () => {
     expect(typeof body.configured).toBe("boolean");
   });
 
-  test("the core prompt-generation journey works end to end, whatever mode is active", async ({ page }) => {
+  // Every app feature now requires a real signed-in account (src/lib/supabase/proxy.ts) —
+  // there's no way to smoke-test the actual generation journey in production without a
+  // dedicated real Supabase test account, which this suite deliberately doesn't carry
+  // (see this session's history: mocking/faking Supabase sessions in tests once caused
+  // real production traffic). Smoke-testing the gate itself instead — a signed-out
+  // visitor must bounce to sign-in, not reach the workspace.
+  test("a signed-out visitor hitting /app in production is sent to sign in, never the workspace", async ({
+    page,
+  }) => {
     await page.goto("/app");
-    await expect(page.getByRole("heading", { name: "New prompt" })).toBeVisible();
-
-    await page
-      .getByLabel("What are you trying to get out of this?")
-      .fill("Production smoke test: write release notes for a minor bugfix release");
-    await page.getByRole("button", { name: "Generate prompt" }).click();
-
-    // Real provider calls are network-bound; demo mode is instant either way.
-    const output = page.getByLabel("Generated prompt, editable");
-    await expect(output).toBeVisible({ timeout: 45_000 });
-    const value = await output.inputValue();
-    expect(value.length).toBeGreaterThan(20);
-    expect(value).toContain("release notes");
-
-    // Mode-agnostic: whichever badge is showing, it must be one of the two honest states —
-    // never neither (which would mean the label itself broke).
-    const demoBadge = page.getByText("Demo mode — generated locally");
-    const aiBadge = page.getByText("AI-generated");
-    await expect(demoBadge.or(aiBadge)).toBeVisible();
-
-    await page.getByRole("button", { name: "Copy" }).click();
-    await expect(page.getByText("Prompt copied.")).toBeVisible();
+    // Whether this deployment has Supabase configured or not, the one thing that must
+    // never happen is landing in the actual workspace as a guest.
+    await expect(page.getByRole("heading", { name: "New prompt" })).not.toBeVisible();
+    await expect(page).toHaveURL(/\/(login\?next=%2Fapp|accounts-required)$/);
   });
 });
