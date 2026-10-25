@@ -5,6 +5,7 @@ import { ArrowRight, Mic, Image as ImageIcon, FileText } from "lucide-react";
 import { motion, type Easing, type Variants } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/components/auth/auth-provider";
 import {
   HERO_HEADLINE,
   HERO_PRIMARY_CTA,
@@ -25,6 +26,9 @@ const ITEM: Variants = {
 };
 
 export function Hero() {
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
+
   return (
     <section className="relative overflow-hidden border-b border-border">
       <div
@@ -51,7 +55,7 @@ export function Hero() {
               asChild
               className="gap-2 rounded-full px-6 transition-colors duration-[400ms]"
             >
-              <Link href="/app">
+              <Link href={signedIn ? "/app" : "/signup?next=%2Fapp"}>
                 {HERO_PRIMARY_CTA}
                 <ArrowRight className="h-4 w-4" />
               </Link>
@@ -66,7 +70,7 @@ export function Hero() {
             </Button>
           </motion.div>
           <motion.p variants={ITEM} className="mt-6 text-xs text-muted-foreground">
-            No credit card. Runs in demo mode locally — nothing leaves your browser.
+            No credit card. Free account required — sessions stay signed in for one hour.
           </motion.p>
         </motion.div>
 

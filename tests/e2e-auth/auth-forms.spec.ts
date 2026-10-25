@@ -86,13 +86,18 @@ test.describe("sign-in — every documented server error is surfaced to the user
 });
 
 test.describe("sign-in — success, network failure, loading state", () => {
-  test("a successful sign-in redirects to /app", async ({ page }) => {
+  test("a successful sign-in tries to redirect to /app, which then requires a real session", async ({ page }) => {
+    // The mocked response proves the form correctly navigates to "next" (/app
+    // by default) on success — it doesn't create a real Supabase session, so
+    // src/lib/supabase/proxy.ts correctly bounces that follow-up request back
+    // to /login?next=/app. That bounce is the expected, correct composition
+    // of these two independently-tested pieces, not a bug.
     await mockAuthResponse(page, SIGNIN_ENDPOINT, { error: null });
     await page.goto("/login");
     await page.getByLabel("Email").fill("user@example.com");
     await page.getByLabel("Password").fill("correct-password-123");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/app$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
   });
 
   test("a network failure shows a generic error rather than crashing or hanging", async ({ page }) => {
@@ -115,7 +120,8 @@ test.describe("sign-in — success, network failure, loading state", () => {
 
     await mockAuthResponse(page, SIGNIN_ENDPOINT, { error: null });
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/app$/, { timeout: 10_000 });
+    // See the "tries to redirect to /app" test above for why /login?next= is correct here.
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
   });
 
   test("the submit button shows a loading state and is disabled while the request is in flight", async ({
@@ -138,7 +144,8 @@ test.describe("sign-in — success, network failure, loading state", () => {
     await page.getByLabel("Email").fill("user@example.com");
     await page.getByLabel("Password").fill("correct-password-123");
     await page.getByLabel("Password").press("Enter");
-    await expect(page).toHaveURL(/\/app$/, { timeout: 10_000 });
+    // See the "tries to redirect to /app" test above for why /login?next= is correct here.
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
   });
 });
 
@@ -243,15 +250,17 @@ test.describe("sign-up — success paths, network failure, and loading state", (
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("success with an immediate session (no confirmation required) redirects straight to /app", async ({
+  test("success with an immediate session (no confirmation required) tries /app, which then requires a real session", async ({
     page,
   }) => {
+    // See the sign-in describe block above for why /login?next= — not /app —
+    // is the correct landing URL given a mocked (non-real-session) response.
     await mockAuthResponse(page, SIGNUP_ENDPOINT, { error: null, needsEmailConfirmation: false });
     await page.goto("/signup");
     await page.getByLabel("Email").fill("user@example.com");
     await page.getByLabel("Password").fill("a-valid-length-password");
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/app$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
   });
 
   test("a network failure shows a generic error rather than crashing or hanging", async ({ page }) => {
@@ -365,7 +374,8 @@ test.describe("accessibility and field correctness", () => {
       guard += 1;
     }
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/app$/, { timeout: 10_000 });
+    // See the sign-in success describe block above for why /login?next= is correct here.
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
   });
 
   test("the sign-up form is fully reachable and operable by keyboard alone", async ({ page }) => {
