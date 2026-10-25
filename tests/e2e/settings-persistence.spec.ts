@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test.describe("settings — defaults persist across a reload (guest/local mode)", () => {
   test("default target model, category, and detail all survive a page reload", async ({ page }) => {
-    await page.goto("/settings");
+    await page.goto("/app/settings");
 
     // Asserting on each Select's own displayed value rather than the "Settings
     // saved." toast — three saves in quick succession can leave more than one
@@ -26,7 +26,7 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
   });
 
   test("a saved default target model is actually used as the starting value in the workspace", async ({ page }) => {
-    await page.goto("/settings");
+    await page.goto("/app/settings");
     await page.getByLabel("Target provider").click();
     await page.getByRole("option", { name: "Google", exact: true }).click();
     await expect(page.getByText("Settings saved.")).toBeVisible();
@@ -36,7 +36,7 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
   });
 
   test("theme selection applies the real dark/light class to <html>, and persists", async ({ page }) => {
-    await page.goto("/settings");
+    await page.goto("/app/settings");
 
     await page.getByLabel("Theme").click();
     await page.getByRole("option", { name: "Dark", exact: true }).click();
@@ -65,7 +65,7 @@ test.describe("settings — defaults persist across a reload (guest/local mode)"
     await page.getByRole("button", { name: /^Ungrouped/ }).click();
     await expect(page.locator("li", { hasText: objective })).toBeVisible();
 
-    await page.goto("/settings");
+    await page.goto("/app/settings");
     await page.getByRole("button", { name: "Clear local prompt library" }).click();
     await expect(page.getByText("Local prompt library cleared.")).toBeVisible();
 

@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, SESSION_COOKIE, SESSION_LIMIT_MS } from "./config";
 
 /** Routes that require a real, signed-in user — everything else stays public. */
-const PROTECTED_PREFIXES = ["/app", "/settings"];
+const PROTECTED_PREFIXES = ["/app"];
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

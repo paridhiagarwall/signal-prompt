@@ -28,7 +28,7 @@ const COLUMNS = [
     title: "Company",
     links: [
       { href: "/#faq", label: "FAQ" },
-      { href: "/settings", label: "Settings" },
+      { href: "/app/settings", label: "Settings" },
     ],
   },
 ];
