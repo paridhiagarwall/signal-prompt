@@ -49,6 +49,7 @@ export function OutputPanel() {
   const updateConfig = useWorkspaceStore((s) => s.updateConfig);
   const updateResultMarkdown = useWorkspaceStore((s) => s.updateResultMarkdown);
   const config = useWorkspaceStore((s) => s.config);
+  const clearDraft = useWorkspaceStore((s) => s.clearDraft);
   const { user } = useAuth();
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -204,6 +205,9 @@ export function OutputPanel() {
               return;
             }
             setSavedSnapshot(result.markdown);
+            // Now safely in the real library — the local unsaved-work
+            // safety net no longer applies.
+            clearDraft();
             toast.success(user ? "Saved to your account." : "Saved to My prompts.");
           }}
           className="gap-1.5"

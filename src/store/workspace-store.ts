@@ -24,6 +24,86 @@ function defaultConfigFromSettings(): PromptConfig {
 
 const PROJECT_MEMORY_SOURCE_ID = "project-memory";
 
+/**
+ * Auto-save for unsaved New-prompt work — purely local (not synced to an
+ * account), so a refresh or an accidental tab close doesn't lose it. One
+ * draft at a time, overwritten on every change, cleared once the prompt is
+ * actually saved (or the user explicitly starts a new one via `reset()`).
+ */
+const DRAFT_STORAGE_KEY = "signalprompt:v1:draft";
+const DRAFT_SAVE_DEBOUNCE_MS = 600;
+
+interface DraftSnapshot {
+  objective: string;
+  sources: InputSource[];
+  config: PromptConfig;
+  result: GeneratedPrompt | null;
+  selectedProjectId: string | null;
+}
+
+function isEmptyDraft(d: DraftSnapshot): boolean {
+  return !d.objective.trim() && d.sources.length === 0 && !d.result;
+}
+
+function loadDraft(): DraftSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<DraftSnapshot>;
+    if (typeof parsed !== "object" || parsed === null || typeof parsed.objective !== "string") return null;
+    return {
+      objective: parsed.objective,
+      sources: Array.isArray(parsed.sources) ? parsed.sources : [],
+      config: parsed.config ?? defaultConfigFromSettings(),
+      result: parsed.result ?? null,
+      selectedProjectId: parsed.selectedProjectId ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function clearDraftStorage() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // Storage unavailable (private mode, quota, etc.) — nothing to clean up.
+  }
+}
+
+let draftSaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function scheduleDraftSave(snapshot: DraftSnapshot) {
+  if (typeof window === "undefined") return;
+  if (draftSaveTimer) clearTimeout(draftSaveTimer);
+  draftSaveTimer = setTimeout(() => {
+    draftSaveTimer = undefined;
+    if (isEmptyDraft(snapshot)) {
+      clearDraftStorage();
+      return;
+    }
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // Storage unavailable — the draft safety-net just doesn't apply this time.
+    }
+  }, DRAFT_SAVE_DEBOUNCE_MS);
+}
+
+const initialDraft = loadDraft();
+let restorableDraftFlag = initialDraft !== null && !isEmptyDraft(initialDraft);
+
+/** Returns true exactly once per page load, iff a non-empty draft was
+ * restored — lets the workspace page show a one-time "draft restored"
+ * toast without re-firing on every later client-side visit to /app. */
+export function consumeRestorableDraftFlag(): boolean {
+  const had = restorableDraftFlag;
+  restorableDraftFlag = false;
+  return had;
+}
+
 interface WorkspaceState {
   objective: string;
   sources: InputSource[];
@@ -42,6 +122,11 @@ interface WorkspaceState {
   updateResultMarkdown: (markdown: string) => void;
   loadSavedResult: (prompt: GeneratedPrompt) => void;
   reset: () => void;
+  /** Clears the local auto-save draft without resetting the live workspace —
+   * called right after an explicit "Save prompt" succeeds, since the content
+   * is now safely in the real prompt library and no longer needs the
+   * unsaved-work safety net. */
+  clearDraft: () => void;
   setSelectedProjectId: (id: string | null) => void;
   /** Keeps a single auto-managed "Project memory" source in sync with the
    * selected project's remembered facts — called whenever the project
@@ -50,13 +135,13 @@ interface WorkspaceState {
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
-  objective: "",
-  sources: [],
-  config: DEFAULT_PROMPT_CONFIG,
-  result: null,
+  objective: initialDraft?.objective ?? "",
+  sources: initialDraft?.sources ?? [],
+  config: initialDraft?.config ?? DEFAULT_PROMPT_CONFIG,
+  result: initialDraft?.result ?? null,
   isGenerating: false,
   lastNotice: null,
-  selectedProjectId: null,
+  selectedProjectId: initialDraft?.selectedProjectId ?? null,
 
   setObjective: (text) => set({ objective: text }),
 
@@ -145,13 +230,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       selectedProjectId: prompt.projectId ?? null,
     }),
 
-  reset: () =>
+  reset: () => {
+    if (draftSaveTimer) {
+      clearTimeout(draftSaveTimer);
+      draftSaveTimer = undefined;
+    }
+    clearDraftStorage();
     set({
       objective: "",
       sources: [],
       config: defaultConfigFromSettings(),
       result: null,
-    }),
+    });
+  },
+
+  clearDraft: () => {
+    if (draftSaveTimer) {
+      clearTimeout(draftSaveTimer);
+      draftSaveTimer = undefined;
+    }
+    clearDraftStorage();
+  },
 
   setSelectedProjectId: (id) => set({ selectedProjectId: id }),
 
@@ -173,3 +272,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       };
     }),
 }));
+
+// Debounced auto-save: any change to the draft-relevant slice schedules a
+// write, skipping fields (isGenerating, lastNotice) that don't belong in a
+// restorable snapshot. Reference comparison is enough — every setter above
+// replaces these fields wholesale rather than mutating in place.
+useWorkspaceStore.subscribe((state, prev) => {
+  if (
+    state.objective === prev.objective &&
+    state.sources === prev.sources &&
+    state.config === prev.config &&
+    state.result === prev.result &&
+    state.selectedProjectId === prev.selectedProjectId
+  ) {
+    return;
+  }
+  scheduleDraftSave({
+    objective: state.objective,
+    sources: state.sources,
+    config: state.config,
+    result: state.result,
+    selectedProjectId: state.selectedProjectId,
+  });
+});
