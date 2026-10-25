@@ -9,7 +9,7 @@ test.describe("project memory (guest/local mode)", () => {
 
     // Create a project first (project memory needs one to attach to).
     await page.goto("/app/history");
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const projectName = `Acme Corp ${Date.now()}`;
     await page.getByRole("dialog").getByPlaceholder("New project name…").fill(projectName);
     await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
@@ -59,7 +59,7 @@ test.describe("project memory (guest/local mode)", () => {
     await page.goto("/app/history");
     const manageDialog = page.getByRole("dialog");
 
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const projectA = `Project A ${Date.now()}`;
     await manageDialog.getByPlaceholder("New project name…").fill(projectA);
     await manageDialog.getByRole("button", { name: "Create project" }).click();
@@ -84,7 +84,7 @@ test.describe("project memory (guest/local mode)", () => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
 
     await page.goto("/app/history");
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const projectName = `Memory depth test ${Date.now()}`;
     await page.getByRole("dialog").getByPlaceholder("New project name…").fill(projectName);
     await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
