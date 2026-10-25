@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, FolderInput, History, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, FolderInput, History, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, FileEdit } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,12 +48,26 @@ import {
 import { deletePrompt, duplicatePrompt, listPrompts, movePrompt, renamePrompt, savePrompt } from "@/lib/prompt-library";
 import { createProject, deleteProject, listProjects, renameProject, type Project } from "@/lib/projects-library";
 import { listPromptVersions, type PromptVersion } from "@/lib/prompt-versions-library";
-import { useWorkspaceStore } from "@/store/workspace-store";
+import { useWorkspaceStore, peekDraft, type DraftPreview } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 
 export default function HistoryPage() {
   const router = useRouter();
   const loadSavedResult = useWorkspaceStore((s) => s.loadSavedResult);
+  const resetWorkspace = useWorkspaceStore((s) => s.reset);
+  const [draft, setDraft] = useState<DraftPreview | null>(null);
+
+  useEffect(() => {
+    // Client-only read of localStorage — never available at SSR/first-paint time.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraft(peekDraft());
+  }, []);
+
+  function discardDraft() {
+    resetWorkspace();
+    setDraft(null);
+    toast.success("Draft discarded.");
+  }
   const { user, loading: authLoading } = useAuth();
   const [prompts, setPrompts] = useState<GeneratedPrompt[]>([]);
   const [loading, setLoading] = useState(true);
@@ -377,6 +391,38 @@ export default function HistoryPage() {
               Create project
             </Button>
           </div>
+
+          {draft && (
+            <div className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3.5">
+              <Link href="/app" className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                  <FileEdit className="h-4 w-4" strokeWidth={1.75} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-foreground">
+                    Continue your draft
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {draft.objective.trim() ||
+                      (draft.sourceCount > 0
+                        ? `${draft.sourceCount} source${draft.sourceCount > 1 ? "s" : ""} added`
+                        : draft.hasResult
+                          ? "Generated prompt not yet saved"
+                          : "Untitled")}
+                  </span>
+                </span>
+              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Discard draft"
+                className="shrink-0 text-muted-foreground hover:text-destructive"
+                onClick={discardDraft}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
 
           {loading ? (
             <div className="mt-10 flex flex-col items-center gap-3 px-6 py-16 text-center">

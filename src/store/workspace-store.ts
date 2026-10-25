@@ -104,6 +104,25 @@ export function consumeRestorableDraftFlag(): boolean {
   return had;
 }
 
+export interface DraftPreview {
+  objective: string;
+  sourceCount: number;
+  hasResult: boolean;
+}
+
+/** Reads the current draft straight from storage (not live store state), so
+ * a page like My projects can show "you have a draft" without subscribing
+ * to the whole workspace store. Returns null when there's no draft to show. */
+export function peekDraft(): DraftPreview | null {
+  const draft = loadDraft();
+  if (!draft || isEmptyDraft(draft)) return null;
+  return {
+    objective: draft.objective,
+    sourceCount: draft.sources.length,
+    hasResult: draft.result !== null,
+  };
+}
+
 interface WorkspaceState {
   objective: string;
   sources: InputSource[];
@@ -112,6 +131,14 @@ interface WorkspaceState {
   isGenerating: boolean;
   lastNotice: GenerationNotice | null;
   selectedProjectId: string | null;
+  /** True right after reopening an already-saved prompt (loadSavedResult) —
+   * that content is safely in the library already, so the auto-save
+   * subscriber skips it rather than overwriting the real unsaved draft (if
+   * any) with a copy of something that isn't actually a draft. Flips back to
+   * false the moment the user does anything that makes this genuinely new
+   * unsaved work again (typing, adding a source, regenerating, editing the
+   * output, or starting fresh). */
+  loadedFromLibrary: boolean;
   setObjective: (text: string) => void;
   addSource: (type: InputSourceType, label: string, content: string, file?: { name: string; size: number }) => void;
   removeSource: (id: string) => void;
@@ -142,8 +169,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   isGenerating: false,
   lastNotice: null,
   selectedProjectId: initialDraft?.selectedProjectId ?? null,
+  loadedFromLibrary: false,
 
-  setObjective: (text) => set({ objective: text }),
+  setObjective: (text) => set({ objective: text, loadedFromLibrary: false }),
 
   addSource: (type, label, content, file) =>
     set((state) => ({
@@ -159,12 +187,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
           createdAt: new Date().toISOString(),
         },
       ],
+      loadedFromLibrary: false,
     })),
 
   removeSource: (id) =>
-    set((state) => ({ sources: state.sources.filter((s) => s.id !== id) })),
+    set((state) => ({ sources: state.sources.filter((s) => s.id !== id), loadedFromLibrary: false })),
 
-  updateConfig: (patch) => set((state) => ({ config: { ...state.config, ...patch } })),
+  updateConfig: (patch) =>
+    set((state) => ({ config: { ...state.config, ...patch }, loadedFromLibrary: false })),
 
   loadTemplate: (template) =>
     set({
@@ -184,6 +214,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         },
       ],
       result: null,
+      loadedFromLibrary: false,
     }),
 
   generate: async () => {
@@ -197,6 +228,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         result: { ...result, projectId: selectedProjectId },
         isGenerating: false,
         lastNotice: notice,
+        loadedFromLibrary: false,
       });
     } catch {
       // A network failure (e.g. the connection drops mid-request) rejects the
@@ -214,7 +246,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   clearNotice: () => set({ lastNotice: null }),
 
   updateResultMarkdown: (markdown) =>
-    set((state) => (state.result ? { result: { ...state.result, markdown } } : state)),
+    set((state) =>
+      state.result ? { result: { ...state.result, markdown }, loadedFromLibrary: false } : state
+    ),
 
   loadSavedResult: (prompt) =>
     set({
@@ -228,6 +262,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       },
       result: prompt,
       selectedProjectId: prompt.projectId ?? null,
+      // Already safely saved — not a draft until the user changes something.
+      loadedFromLibrary: true,
     }),
 
   reset: () => {
@@ -241,6 +277,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       sources: [],
       config: defaultConfigFromSettings(),
       result: null,
+      loadedFromLibrary: false,
     });
   },
 
@@ -276,8 +313,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 // Debounced auto-save: any change to the draft-relevant slice schedules a
 // write, skipping fields (isGenerating, lastNotice) that don't belong in a
 // restorable snapshot. Reference comparison is enough — every setter above
-// replaces these fields wholesale rather than mutating in place.
+// replaces these fields wholesale rather than mutating in place. Skips
+// entirely while loadedFromLibrary is true, so reopening an already-saved
+// prompt never overwrites (or fabricates) a draft — see that field's doc
+// comment on WorkspaceState.
 useWorkspaceStore.subscribe((state, prev) => {
+  if (state.loadedFromLibrary) return;
   if (
     state.objective === prev.objective &&
     state.sources === prev.sources &&
