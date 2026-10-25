@@ -49,7 +49,7 @@ describe("journey: rough website idea", () => {
   });
 
   it("frames for Anthropic with direct, structured guidance", () => {
-    expect(result.markdown).toContain("Work from the context and constraints below");
+    expect(result.markdown).toContain("Use the context and rules below");
   });
 
   it("is demo mode and never claims a real model call", () => {

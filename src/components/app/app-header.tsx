@@ -6,6 +6,7 @@ import { Menu, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,14 +54,17 @@ export function AppHeader() {
             <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
               Free
             </Badge>
-            <span className="flex items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-                {(user.email ?? "?").charAt(0).toUpperCase()}
-              </span>
-              <span className="hidden max-w-[11rem] truncate text-sm text-foreground sm:inline">
-                {user.email}
-              </span>
-            </span>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span
+                  tabIndex={0}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+                >
+                  {(user.email ?? "?").charAt(0).toUpperCase()}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{user.email}</TooltipContent>
+            </Tooltip>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button type="button" variant="ghost" size="icon" aria-label="Sign out">
