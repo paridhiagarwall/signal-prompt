@@ -64,7 +64,7 @@ test.describe("navigation", () => {
     await page.goto("/");
 
     await expect(page.getByRole("link", { name: "Start creating" })).toHaveCount(0);
-    await page.getByRole("link", { name: "Sign up", exact: true }).first().click();
+    await page.getByRole("link", { name: "Start a free trial", exact: true }).first().click();
     await expect(page).toHaveURL(/\/signup$/);
   });
 

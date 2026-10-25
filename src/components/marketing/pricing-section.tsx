@@ -119,7 +119,7 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
                 variant={tier.highlighted ? "default" : "outline"}
               >
                 {tier.cta === "Start creating" && !signedIn ? (
-                  <Link href="/signup">Sign up</Link>
+                  <Link href="/signup">Start a free trial</Link>
                 ) : (
                   <Link href="/app">{tier.cta}</Link>
                 )}
