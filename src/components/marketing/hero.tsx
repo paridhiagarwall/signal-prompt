@@ -25,13 +25,22 @@ export function Hero() {
             {HERO_SUPPORTING}
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" asChild className="gap-2">
+            <Button
+              size="lg"
+              asChild
+              className="gap-2 rounded-full px-6 transition-colors duration-[400ms]"
+            >
               <Link href="/app">
                 {HERO_PRIMARY_CTA}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
-            <Button size="lg" variant="outline" asChild>
+            <Button
+              size="lg"
+              variant="outline"
+              asChild
+              className="rounded-full border-primary/30 bg-primary/10 px-6 text-primary transition-colors duration-[400ms] hover:border-primary hover:bg-primary hover:text-primary-foreground"
+            >
               <Link href="/templates">{HERO_SECONDARY_CTA}</Link>
             </Button>
           </div>
