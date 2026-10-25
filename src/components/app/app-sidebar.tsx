@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   FilePlus2,
   LayoutGrid,
@@ -38,14 +38,17 @@ const NAV_ITEMS = [
 
 export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const router = useRouter();
   const reset = useWorkspaceStore((s) => s.reset);
   const { user, loading } = useAuth();
 
   async function handleSignOut() {
     await signOut();
-    router.push("/");
-    router.refresh();
+    // Full navigation, not router.push() — signOut() cleared the session
+    // server-side, but the browser's own Supabase client (AuthProvider, root
+    // layout, never remounts on a client-side route change) still thinks the
+    // old user is signed in until a real page load.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional, see comment above
+    window.location.href = "/";
   }
 
   return (

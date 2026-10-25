@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,6 @@ function safeNext(value: string | null): string {
 }
 
 function SignInFormInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const next = safeNext(searchParams.get("next"));
   const sessionExpired = searchParams.get("reason") === "session_expired";
@@ -47,8 +46,12 @@ function SignInFormInner() {
       setError(result.error);
       return;
     }
-    router.push(next);
-    router.refresh();
+    // A full navigation, not router.push() — the sign-in happened in a Route
+    // Handler (server-side), so the browser's own Supabase client (used by
+    // AuthProvider, which lives in the root layout and never remounts on a
+    // client-side route change) never saw it and still thinks no one's
+    // signed in. Only a real page load makes it re-read the new session.
+    window.location.href = next;
   }
 
   return (
