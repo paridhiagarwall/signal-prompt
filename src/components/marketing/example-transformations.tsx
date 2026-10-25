@@ -10,7 +10,7 @@ const EXAMPLES = [
   },
   {
     from: "[Screenshot of a settings page with three toggles and a save button]",
-    to: "A frontend implementation prompt ready for Claude Code: exact layout, spacing, component list, and default/hover/disabled states.",
+    to: "A frontend implementation prompt ready for your target model: exact layout, spacing, component list, and default/hover/disabled states.",
   },
   {
     from: "Meeting notes: \"cut the survey step, ship onboarding behind a flag, QA by Friday\"",

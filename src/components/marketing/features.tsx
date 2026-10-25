@@ -1,6 +1,6 @@
 "use client";
 
-import { Layers, ShieldCheck, GitBranch, Gauge, FileStack, SlidersHorizontal } from "lucide-react";
+import { Layers, ShieldCheck, GitBranch, FileStack, SlidersHorizontal, FolderKanban } from "lucide-react";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const FEATURES = [
@@ -12,7 +12,7 @@ const FEATURES = [
   {
     icon: SlidersHorizontal,
     title: "Model-aware adaptation",
-    body: "The same request produces different instructions for Claude Code, ChatGPT, and a local Ollama model, because each one needs something different.",
+    body: "The same request produces different instructions depending on which provider and model you're targeting — OpenAI, Anthropic, Google, and seven more, because each one needs something different.",
   },
   {
     icon: ShieldCheck,
@@ -30,9 +30,9 @@ const FEATURES = [
     body: "Twelve ready-made templates for the prompts people write most, from PRDs to debugging and refactors.",
   },
   {
-    icon: Gauge,
-    title: "Built for beginners and experts",
-    body: "Sensible defaults up front, advanced controls tucked away until you need them.",
+    icon: FolderKanban,
+    title: "Organized by project",
+    body: "Group saved prompts into projects, each with its own remembered facts that get pulled into every generation automatically.",
   },
 ];
 

@@ -112,7 +112,7 @@ function ProductPreview() {
             <span className="h-2.5 w-2.5 rounded-full bg-border" />
             <span className="h-2.5 w-2.5 rounded-full bg-border" />
           </div>
-          <Badge className="bg-primary/10 text-primary hover:bg-primary/10">Claude Code</Badge>
+          <Badge className="bg-primary/10 text-primary hover:bg-primary/10">Claude Sonnet 5.5</Badge>
         </div>
 
         <div className="grid gap-px bg-border sm:grid-cols-2">
