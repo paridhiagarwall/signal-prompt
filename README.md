@@ -48,9 +48,10 @@ Without either provider key, generation runs the deterministic demo engine —
 same UI, visibly labeled "Demo mode".
 
 See `supabase/migrations/` for the schema (`prompts`, `prompt_versions`,
-`user_preferences` including BYOK columns, all RLS-protected) — run each file
-once, in order, in Supabase Studio → SQL Editor against a project, then add
-`<your-origin>/auth/callback` under Auth → URL Configuration → Redirect URLs.
+`user_preferences` including BYOK columns, `projects`, all RLS-protected) —
+run each file once, in order, in Supabase Studio → SQL Editor against a
+project, then add `<your-origin>/auth/callback` under Auth → URL
+Configuration → Redirect URLs.
 
 ## Provider architecture
 
@@ -89,9 +90,12 @@ the Server Action that calls the provider, and overrides the shared
 - `src/lib/supabase/` — browser/server Supabase clients, the session-refresh
   proxy, and the `prompts`/`preferences` repositories (auth-checked server-side,
   never trusting a client-supplied user id).
-- `src/lib/prompt-library.ts` / `settings-library.ts` — single call sites for
-  save/list/delete/rename/duplicate; branch to Supabase when signed in, else
-  `src/lib/storage/` (localStorage), unchanged either way from the UI's view.
+- `src/lib/prompt-library.ts` / `settings-library.ts` / `projects-library.ts`
+  — single call sites for save/list/delete/rename/duplicate/move; branch to
+  Supabase when signed in, else `src/lib/storage/` (localStorage), unchanged
+  either way from the UI's view. Prompts optionally belong to a project
+  (`GeneratedPrompt.projectId`); deleting a project ungroups its prompts in
+  both backends, never deletes them.
 - `src/store/workspace-store.ts` — Zustand store wiring the workspace UI to
   the engine.
 - `src/app/` — routes: `/` marketing, `/app` workspace, `/app/history` saved

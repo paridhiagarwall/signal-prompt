@@ -21,6 +21,7 @@ export interface Database {
           warnings: unknown;
           mode: string;
           version: number;
+          project_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -37,10 +38,29 @@ export interface Database {
           warnings?: unknown;
           mode?: string;
           version?: number;
+          project_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["prompts"]["Insert"]>;
+        Relationships: [];
+      };
+      projects: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["projects"]["Insert"]>;
         Relationships: [];
       };
       prompt_versions: {

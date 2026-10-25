@@ -21,6 +21,7 @@ type PromptRow = {
   warnings: unknown;
   mode: string;
   version: number;
+  project_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -37,6 +38,7 @@ function rowToPrompt(row: PromptRow): GeneratedPrompt {
     sourceRefs: (row.source_refs as string[]) ?? [],
     warnings: (row.warnings as string[]) ?? [],
     mode: row.mode as GeneratedPrompt["mode"],
+    projectId: row.project_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     version: row.version,
@@ -109,6 +111,7 @@ export async function upsertCloudPrompt(prompt: GeneratedPrompt): Promise<CloudR
         source_refs: prompt.sourceRefs,
         warnings: prompt.warnings,
         mode: prompt.mode,
+        project_id: prompt.projectId ?? null,
       },
       { onConflict: "id" }
     )
@@ -144,6 +147,22 @@ export async function renameCloudPrompt(id: string, title: string): Promise<Clou
   return { data: rowToPrompt(data as PromptRow), error: null };
 }
 
+export async function moveCloudPrompt(id: string, projectId: string | null): Promise<CloudResult<GeneratedPrompt>> {
+  const { supabase, user, authError } = await requireUser();
+  if (!user) return { data: null, error: authError };
+
+  const { data, error } = await supabase
+    .from("prompts")
+    .update({ project_id: projectId })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("*")
+    .single();
+
+  if (error) return { data: null, error: error.message };
+  return { data: rowToPrompt(data as PromptRow), error: null };
+}
+
 export async function duplicateCloudPrompt(id: string): Promise<CloudResult<GeneratedPrompt>> {
   const { supabase, user, authError } = await requireUser();
   if (!user) return { data: null, error: authError };
@@ -170,6 +189,7 @@ export async function duplicateCloudPrompt(id: string): Promise<CloudResult<Gene
       source_refs: row.source_refs,
       warnings: row.warnings,
       mode: row.mode,
+      project_id: row.project_id,
     })
     .select("*")
     .single();
