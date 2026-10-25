@@ -18,10 +18,10 @@ const COLUMNS = [
   {
     title: "Targets",
     links: [
-      { href: "/#targets", label: "Claude" },
-      { href: "/#targets", label: "Claude Code" },
-      { href: "/#targets", label: "ChatGPT" },
-      { href: "/#targets", label: "Llama & Ollama" },
+      { href: "/#targets", label: "Anthropic" },
+      { href: "/#targets", label: "OpenAI" },
+      { href: "/#targets", label: "Google" },
+      { href: "/#targets", label: "Meta" },
     ],
   },
   {

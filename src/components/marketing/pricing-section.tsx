@@ -15,8 +15,8 @@ const TIERS = [
     description: "Create a free account to use the full workspace.",
     features: [
       "Unlimited generations",
-      "All target models & categories",
-      "Prompt library synced to your account",
+      "10 providers, every current model",
+      "Prompt library organized into projects, synced to your account",
       "Template gallery",
     ],
     cta: "Start creating",
