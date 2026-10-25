@@ -22,6 +22,8 @@ function defaultConfigFromSettings(): PromptConfig {
   };
 }
 
+const PROJECT_MEMORY_SOURCE_ID = "project-memory";
+
 interface WorkspaceState {
   objective: string;
   sources: InputSource[];
@@ -29,6 +31,7 @@ interface WorkspaceState {
   result: GeneratedPrompt | null;
   isGenerating: boolean;
   lastNotice: GenerationNotice | null;
+  selectedProjectId: string | null;
   setObjective: (text: string) => void;
   addSource: (type: InputSourceType, label: string, content: string, file?: { name: string; size: number }) => void;
   removeSource: (id: string) => void;
@@ -39,6 +42,11 @@ interface WorkspaceState {
   updateResultMarkdown: (markdown: string) => void;
   loadSavedResult: (prompt: GeneratedPrompt) => void;
   reset: () => void;
+  setSelectedProjectId: (id: string | null) => void;
+  /** Keeps a single auto-managed "Project memory" source in sync with the
+   * selected project's remembered facts — called whenever the project
+   * changes or a fact is added/removed, never duplicated or hand-edited. */
+  setProjectMemorySource: (content: string | null) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
@@ -48,6 +56,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   result: null,
   isGenerating: false,
   lastNotice: null,
+  selectedProjectId: null,
 
   setObjective: (text) => set({ objective: text }),
 
@@ -94,11 +103,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   generate: async () => {
     set({ isGenerating: true, lastNotice: null });
-    const { objective, sources, config } = get();
+    const { objective, sources, config, selectedProjectId } = get();
     // Tries the configured AI provider first (server-side, see lib/generation.ts);
     // falls back to the deterministic demo engine if unconfigured or it fails.
     const { result, notice } = await generatePrompt({ objective, sources, config });
-    set({ result, isGenerating: false, lastNotice: notice });
+    set({
+      result: { ...result, projectId: selectedProjectId },
+      isGenerating: false,
+      lastNotice: notice,
+    });
   },
 
   clearNotice: () => set({ lastNotice: null }),
@@ -117,6 +130,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         detail: prompt.detail,
       },
       result: prompt,
+      selectedProjectId: prompt.projectId ?? null,
     }),
 
   reset: () =>
@@ -125,5 +139,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       sources: [],
       config: defaultConfigFromSettings(),
       result: null,
+    }),
+
+  setSelectedProjectId: (id) => set({ selectedProjectId: id }),
+
+  setProjectMemorySource: (content) =>
+    set((state) => {
+      const withoutMemory = state.sources.filter((s) => s.id !== PROJECT_MEMORY_SOURCE_ID);
+      if (!content) return { sources: withoutMemory };
+      return {
+        sources: [
+          ...withoutMemory,
+          {
+            id: PROJECT_MEMORY_SOURCE_ID,
+            type: "text",
+            label: "Project memory",
+            content,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      };
     }),
 }));

@@ -1,17 +1,29 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote, Import } from "lucide-react";
+import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote, Import, Brain, X, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { FileDropZone } from "@/components/app/file-drop-zone";
 import { SourceList } from "@/components/app/source-list";
 import type { InputSourceType } from "@/lib/prompt-engine";
 import { parseSessionImport } from "@/lib/session-import";
 import { useWorkspaceStore } from "@/store/workspace-store";
+import { useAuth } from "@/components/auth/auth-provider";
+import { listProjects, type Project } from "@/lib/projects-library";
+import { addProjectMemory, listProjectMemory, removeProjectMemory, type MemoryFact } from "@/lib/project-memory-library";
 
 const TABS: { value: InputSourceType | "session-import"; label: string; icon: typeof Mic }[] = [
   { value: "text", label: "Notes", icon: FileText },
@@ -44,6 +56,8 @@ export function InputPanel() {
 
   return (
     <div className="space-y-6">
+      <ProjectMemoryPanel />
+
       <div className="space-y-2">
         <Label htmlFor="objective">What are you trying to get out of this?</Label>
         <Textarea
@@ -126,6 +140,159 @@ export function InputPanel() {
         <Label>Added sources ({sources.length})</Label>
         <SourceList sources={sources} />
       </div>
+    </div>
+  );
+}
+
+function ProjectMemoryPanel() {
+  const { user } = useAuth();
+  const selectedProjectId = useWorkspaceStore((s) => s.selectedProjectId);
+  const setSelectedProjectId = useWorkspaceStore((s) => s.setSelectedProjectId);
+  const setProjectMemorySource = useWorkspaceStore((s) => s.setProjectMemorySource);
+
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [facts, setFacts] = useState<MemoryFact[]>([]);
+  const [factsLoading, setFactsLoading] = useState(false);
+  const [newFact, setNewFact] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    listProjects(user).then(({ data }) => {
+      if (!cancelled) setProjects(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (!selectedProjectId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFacts([]);
+      setProjectMemorySource(null);
+      return;
+    }
+    let cancelled = false;
+    setFactsLoading(true);
+    listProjectMemory(user, selectedProjectId).then(({ data }) => {
+      if (cancelled) return;
+      setFacts(data);
+      setFactsLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Re-run on project change (and once auth resolves); fact-level add/remove
+    // updates `facts` directly without a refetch, so it's intentionally not a dep.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedProjectId, user]);
+
+  useEffect(() => {
+    setProjectMemorySource(facts.length > 0 ? facts.map((f) => `- ${f.content}`).join("\n") : null);
+  }, [facts, setProjectMemorySource]);
+
+  async function handleAddFact() {
+    if (!selectedProjectId || !newFact.trim()) return;
+    const { data, error } = await addProjectMemory(user, selectedProjectId, newFact);
+    if (error || !data) {
+      toast.error(error ?? "Couldn't save that.");
+      return;
+    }
+    setFacts((prev) => [...prev, data]);
+    setNewFact("");
+  }
+
+  async function handleRemoveFact(id: string) {
+    const { error } = await removeProjectMemory(user, id);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setFacts((prev) => prev.filter((f) => f.id !== id));
+  }
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="project-select">Project</Label>
+      <Select
+        value={selectedProjectId ?? "none"}
+        onValueChange={(v) => setSelectedProjectId(v === "none" ? null : v)}
+      >
+        <SelectTrigger id="project-select" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">No project</SelectItem>
+          {projects.map((p) => (
+            <SelectItem key={p.id} value={p.id}>
+              {p.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      {projects.length === 0 && (
+        <p className="text-xs text-muted-foreground">
+          No projects yet —{" "}
+          <Link href="/app/history" className="font-medium text-primary">
+            create one from your saved prompts
+          </Link>
+          .
+        </p>
+      )}
+
+      {selectedProjectId && (
+        <div className="space-y-2 rounded-lg border border-border bg-stone/50 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+            <Brain className="h-3.5 w-3.5" />
+            Project memory ({facts.length})
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Facts remembered here are automatically included as context every time you
+            generate a prompt in this project.
+          </p>
+
+          {factsLoading ? (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" /> Loading…
+            </p>
+          ) : (
+            facts.length > 0 && (
+              <ul className="space-y-1">
+                {facts.map((f) => (
+                  <li
+                    key={f.id}
+                    className="flex items-start justify-between gap-2 rounded-md bg-background px-2 py-1.5 text-xs text-foreground"
+                  >
+                    <span className="min-w-0 flex-1 break-words">{f.content}</span>
+                    <button
+                      type="button"
+                      aria-label={`Forget "${f.content}"`}
+                      onClick={() => handleRemoveFact(f.id)}
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )
+          )}
+
+          <div className="flex gap-2">
+            <Input
+              value={newFact}
+              onChange={(e) => setNewFact(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAddFact()}
+              placeholder="e.g. Our stack is Next.js and Supabase"
+              className="h-8 text-xs"
+            />
+            <Button type="button" size="sm" disabled={!newFact.trim()} onClick={handleAddFact}>
+              Remember
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

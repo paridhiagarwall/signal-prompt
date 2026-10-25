@@ -63,6 +63,24 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["projects"]["Insert"]>;
         Relationships: [];
       };
+      project_memory: {
+        Row: {
+          id: string;
+          project_id: string;
+          user_id: string;
+          content: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          project_id: string;
+          user_id: string;
+          content: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["project_memory"]["Insert"]>;
+        Relationships: [];
+      };
       prompt_versions: {
         Row: {
           id: string;

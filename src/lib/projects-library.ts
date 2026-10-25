@@ -6,6 +6,7 @@
 import type { User } from "@supabase/supabase-js";
 import * as local from "@/lib/storage/projects";
 import { ungroupPromptsInProject } from "@/lib/storage/prompts";
+import { deleteLocalProjectMemoryForProject } from "@/lib/storage/project-memory";
 import {
   createCloudProject,
   deleteCloudProject,
@@ -71,5 +72,6 @@ export async function deleteProject(user: User | null, id: string): Promise<Proj
     return { data: (data ?? []).map(fromCloud), error: null };
   }
   ungroupPromptsInProject(id);
+  deleteLocalProjectMemoryForProject(id);
   return { data: local.deleteLocalProject(id), error: null };
 }
