@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput, History, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput, History, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,10 @@ export default function HistoryPage() {
   const [renameValue, setRenameValue] = useState("");
 
   const [projects, setProjects] = useState<Project[]>([]);
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  // My project > list of projects > sublist of prompts: null is the top-level
+  // "My projects" list; "all" / "ungrouped" / a real project id drills into
+  // that scope's sublist of prompts.
+  const [view, setView] = useState<string | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [creatingProject, setCreatingProject] = useState(false);
@@ -101,47 +104,51 @@ export default function HistoryPage() {
     };
   }, [user, authLoading]);
 
+  const projectName = (id: string | null | undefined) => projects.find((p) => p.id === id)?.name ?? null;
+
+  // Raw (unfiltered) counts per project, for the top-level project cards.
+  const counts = useMemo(() => {
+    let ungrouped = 0;
+    const byProject = new Map<string, number>();
+    for (const p of prompts) {
+      if (p.projectId) byProject.set(p.projectId, (byProject.get(p.projectId) ?? 0) + 1);
+      else ungrouped += 1;
+    }
+    return { all: prompts.length, ungrouped, byProject };
+  }, [prompts]);
+
+  // If the project currently being viewed gets deleted out from under us,
+  // fall back to the top-level "My projects" list rather than showing a
+  // sublist for a project that no longer exists — derived during render so
+  // it corrects itself the moment `projects` updates, no extra effect needed.
+  const effectiveView =
+    view && view !== "all" && view !== "ungrouped" && !projects.some((p) => p.id === view) ? null : view;
+
+  const viewBase = useMemo(() => {
+    if (effectiveView === "ungrouped") return prompts.filter((p) => !p.projectId);
+    if (effectiveView && effectiveView !== "all") return prompts.filter((p) => p.projectId === effectiveView);
+    return prompts;
+  }, [prompts, effectiveView]);
+
   const filtered = useMemo(() => {
-    return prompts.filter((p) => {
+    return viewBase.filter((p) => {
       const matchesQuery = p.title.toLowerCase().includes(query.toLowerCase());
       const matchesCategory = category === "all" || p.category === category;
       return matchesQuery && matchesCategory;
     });
-  }, [prompts, query, category]);
+  }, [viewBase, query, category]);
 
-  const projectName = (id: string | null | undefined) => projects.find((p) => p.id === id)?.name ?? null;
+  const viewTitle =
+    effectiveView === "all"
+      ? "All prompts"
+      : effectiveView === "ungrouped"
+        ? "Ungrouped"
+        : (projectName(effectiveView) ?? "Project");
 
-  // My project > list of projects > sublist of prompts: group the (already
-  // search/category-filtered) prompts under each project, Ungrouped first.
-  // Only built when the user actually has projects — with none, a flat list
-  // (no group headers) is simpler and avoids a redundant "Ungrouped" label
-  // everyone would otherwise see on day one.
-  const groups = useMemo(() => {
-    if (projects.length === 0) return null;
-    const byProject = new Map<string | null, GeneratedPrompt[]>();
-    for (const p of filtered) {
-      const key = p.projectId ?? null;
-      const list = byProject.get(key);
-      if (list) list.push(p);
-      else byProject.set(key, [p]);
-    }
-    const result: { key: string; name: string; prompts: GeneratedPrompt[] }[] = [];
-    const ungrouped = byProject.get(null);
-    if (ungrouped && ungrouped.length > 0) result.push({ key: "ungrouped", name: "Ungrouped", prompts: ungrouped });
-    for (const proj of projects) {
-      const list = byProject.get(proj.id);
-      if (list && list.length > 0) result.push({ key: proj.id, name: proj.name, prompts: list });
-    }
-    return result;
-  }, [filtered, projects]);
-
-  function toggleGroup(key: string) {
-    setCollapsedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  function openView(id: string) {
+    setView(id);
+    setQuery("");
+    setCategory("all");
   }
 
   async function handleCreateProject() {
@@ -348,126 +355,187 @@ export default function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-8">
-      <h1 className="text-xl font-semibold text-foreground">My prompts</h1>
-      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
-        {user ? (
-          <>
-            <Cloud className="h-3.5 w-3.5" />
-            Synced to your account
-          </>
-        ) : (
-          <>
-            <HardDrive className="h-3.5 w-3.5" />
-            Saved locally in this browser — not synced to the cloud.{" "}
-            <Link href="/login" className="font-medium text-primary">
-              Sign in to sync
-            </Link>
-          </>
-        )}
-      </p>
-
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search saved prompts…"
-            className="pl-9"
-          />
-        </div>
-        <Select value={category} onValueChange={(v) => setCategory(v as PromptCategory | "all")}>
-          <SelectTrigger className="w-full sm:w-56">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
-            {PROMPT_CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {PROMPT_CATEGORY_LABELS[c]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" size="icon" aria-label="Manage projects" onClick={() => setManageOpen(true)}>
-          <Settings2 className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {loading ? (
-        <div className="mt-10 flex flex-col items-center gap-3 px-6 py-16 text-center">
-          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Loading your prompts…</p>
-        </div>
-      ) : loadError ? (
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-16 text-center">
-          <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.5} />
-          <p className="text-sm font-medium text-foreground">Couldn&apos;t load your prompts</p>
-          <p className="max-w-xs text-sm text-muted-foreground">{loadError}</p>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setLoading(true);
-              listPrompts(user).then(({ data, error }) => {
-                setPrompts(data);
-                setLoadError(error);
-                setLoading(false);
-              });
-            }}
-          >
-            Try again
-          </Button>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-            <FolderOpen className="h-5 w-5" strokeWidth={1.5} />
-          </span>
-          <p className="text-sm font-medium text-foreground">
-            {prompts.length === 0 ? "No saved prompts yet" : "No prompts match your search"}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {prompts.length === 0
-              ? "Generate a prompt and save it to see it here."
-              : "Try a different search term or category."}
-          </p>
-          {prompts.length === 0 && (
-            <Button size="sm" asChild className="mt-1">
-              <Link href="/app">New prompt</Link>
+      {effectiveView === null ? (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold text-foreground">My projects</h1>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                {user ? (
+                  <>
+                    <Cloud className="h-3.5 w-3.5" />
+                    Synced to your account
+                  </>
+                ) : (
+                  <>
+                    <HardDrive className="h-3.5 w-3.5" />
+                    Saved locally in this browser — not synced to the cloud.{" "}
+                    <Link href="/login" className="font-medium text-primary">
+                      Sign in to sync
+                    </Link>
+                  </>
+                )}
+              </p>
+            </div>
+            <Button variant="outline" size="icon" aria-label="Manage projects" onClick={() => setManageOpen(true)}>
+              <Settings2 className="h-4 w-4" />
             </Button>
-          )}
-        </div>
-      ) : groups ? (
-        <div className="mt-6 space-y-6">
-          {groups.map((group) => {
-            const isCollapsed = collapsedGroups.has(group.key);
-            return (
-              <section key={group.key}>
+          </div>
+
+          {loading ? (
+            <div className="mt-10 flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">Loading your prompts…</p>
+            </div>
+          ) : loadError ? (
+            <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 px-6 py-16 text-center">
+              <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.5} />
+              <p className="text-sm font-medium text-foreground">Couldn&apos;t load your prompts</p>
+              <p className="max-w-xs text-sm text-muted-foreground">{loadError}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setLoading(true);
+                  listPrompts(user).then(({ data, error }) => {
+                    setPrompts(data);
+                    setLoadError(error);
+                    setLoading(false);
+                  });
+                }}
+              >
+                Try again
+              </Button>
+            </div>
+          ) : prompts.length === 0 ? (
+            <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <FolderOpen className="h-5 w-5" strokeWidth={1.5} />
+              </span>
+              <p className="text-sm font-medium text-foreground">No saved prompts yet</p>
+              <p className="text-sm text-muted-foreground">Generate a prompt and save it to see it here.</p>
+              <Button size="sm" asChild className="mt-1">
+                <Link href="/app">New prompt</Link>
+              </Button>
+            </div>
+          ) : (
+            <ul className="mt-6 space-y-3">
+              <li>
                 <button
                   type="button"
-                  onClick={() => toggleGroup(group.key)}
-                  aria-expanded={!isCollapsed}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 text-left"
+                  onClick={() => openView("all")}
+                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/50"
                 >
-                  <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <FolderOpen className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
-                    {group.name}
-                    <span className="font-normal text-muted-foreground">({group.prompts.length})</span>
+                  <span className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                      <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+                    </span>
+                    <span className="text-sm font-medium text-foreground">
+                      All prompts <span className="font-normal text-muted-foreground">({counts.all})</span>
+                    </span>
                   </span>
-                  {isCollapsed ? (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                  )}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
-                {!isCollapsed && <div className="mt-3">{renderPromptList(group.prompts)}</div>}
-              </section>
-            );
-          })}
-        </div>
+              </li>
+              {counts.ungrouped > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openView("ungrouped")}
+                    className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/50"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                        <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+                      </span>
+                      <span className="text-sm font-medium text-foreground">
+                        Ungrouped <span className="font-normal text-muted-foreground">({counts.ungrouped})</span>
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              )}
+              {projects.map((p) => (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    onClick={() => openView(p.id)}
+                    className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/50"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                        <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+                      </span>
+                      <span className="min-w-0 text-sm font-medium text-foreground">
+                        <span className="truncate">{p.name}</span>{" "}
+                        <span className="font-normal text-muted-foreground">({counts.byProject.get(p.id) ?? 0})</span>
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
-        <div className="mt-6">{renderPromptList(filtered)}</div>
+        <>
+          <button
+            type="button"
+            onClick={() => setView(null)}
+            className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            My projects
+          </button>
+          <h1 className="mt-2 text-xl font-semibold text-foreground">
+            {viewTitle} <span className="font-normal text-muted-foreground">({viewBase.length})</span>
+          </h1>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search saved prompts…"
+                className="pl-9"
+              />
+            </div>
+            <Select value={category} onValueChange={(v) => setCategory(v as PromptCategory | "all")}>
+              <SelectTrigger className="w-full sm:w-56">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All categories</SelectItem>
+                {PROMPT_CATEGORIES.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {PROMPT_CATEGORY_LABELS[c]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-16 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                <FolderOpen className="h-5 w-5" strokeWidth={1.5} />
+              </span>
+              <p className="text-sm font-medium text-foreground">
+                {viewBase.length === 0 ? `No prompts in ${viewTitle} yet` : "No prompts match your search"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {viewBase.length === 0
+                  ? "Generate a prompt and save it here, or move one in from Manage projects."
+                  : "Try a different search term or category."}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-6">{renderPromptList(filtered)}</div>
+          )}
+        </>
       )}
 
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

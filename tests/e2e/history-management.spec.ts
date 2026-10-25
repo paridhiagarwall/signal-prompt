@@ -13,15 +13,23 @@ async function saveNewPrompt(page: import("@playwright/test").Page, objective: s
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 }
 
-test.describe("My prompts — search and filtering", () => {
+/** My projects > list of projects > sublist of prompts — drill into the
+ * "All prompts" scope from the top-level project list. */
+async function openAllPrompts(page: import("@playwright/test").Page) {
+  await page.goto("/app/history");
+  await page.getByRole("button", { name: /^All prompts/ }).click();
+}
+
+test.describe("My projects — search and filtering", () => {
   test("search filters by title, case-insensitively, and clears cleanly", async ({ page, isMobile }) => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const unique = Date.now();
     await saveNewPrompt(page, `Zephyr onboarding flow ${unique}`);
     await saveNewPrompt(page, `Nimbus billing page ${unique}`);
 
-    await page.getByRole("link", { name: "My prompts" }).click();
+    await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
+    await page.getByRole("button", { name: /^All prompts/ }).click();
 
     const search = page.getByPlaceholder("Search saved prompts…");
     await search.fill(`zephyr`);
@@ -39,9 +47,9 @@ test.describe("My prompts — search and filtering", () => {
     await saveNewPrompt(page, `Combo filter target ${unique}`, "Marketing & content");
     await saveNewPrompt(page, `Combo filter other ${unique}`, "Research & analysis");
 
-    await page.goto("/app/history");
+    await openAllPrompts(page);
     await page.getByPlaceholder("Search saved prompts…").fill(`Combo filter`);
-    await page.getByRole("combobox").first().click(); // category filter is the first combobox on the page
+    await page.getByRole("combobox").click(); // the only combobox left is the category filter
     await page.getByRole("option", { name: "Marketing & content" }).click();
 
     await expect(page.locator("li", { hasText: `Combo filter target ${unique}` })).toBeVisible();
@@ -51,22 +59,23 @@ test.describe("My prompts — search and filtering", () => {
   test("empty states: no prompts yet vs. no prompts match the current filters", async ({ page, isMobile }) => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     await page.goto("/app/history");
-    // Fresh guest storage per test (new browser context) — genuinely empty.
+    // Fresh guest storage per test (new browser context) — genuinely empty,
+    // so the top-level "My projects" list itself shows the empty state.
     await expect(page.getByText("No saved prompts yet")).toBeVisible();
 
     await saveNewPrompt(page, `Only this one ${Date.now()}`);
-    await page.goto("/app/history");
+    await openAllPrompts(page);
     await page.getByPlaceholder("Search saved prompts…").fill("definitely-does-not-exist-xyz");
     await expect(page.getByText("No prompts match your search")).toBeVisible();
   });
 });
 
-test.describe("My prompts — rename, duplicate, delete", () => {
+test.describe("My projects — rename, duplicate, delete", () => {
   test("renaming to an empty value is rejected, a real new title is saved", async ({ page, isMobile }) => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const objective = `Rename me ${Date.now()}`;
     await saveNewPrompt(page, objective);
-    await page.goto("/app/history");
+    await openAllPrompts(page);
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
@@ -101,7 +110,7 @@ test.describe("My prompts — rename, duplicate, delete", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    await page.goto("/app/history");
+    await openAllPrompts(page);
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
@@ -119,7 +128,7 @@ test.describe("My prompts — rename, duplicate, delete", () => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const objective = `Delete me ${Date.now()}`;
     await saveNewPrompt(page, objective);
-    await page.goto("/app/history");
+    await openAllPrompts(page);
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();

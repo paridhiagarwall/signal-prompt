@@ -52,7 +52,7 @@ export function SiteHeader() {
           {signedIn ? (
             <>
               <Button variant="outline" asChild>
-                <Link href="/app/history">My prompts</Link>
+                <Link href="/app/history">My projects</Link>
               </Button>
               <Button asChild>
                 <Link href="/app">Open workspace</Link>
@@ -98,7 +98,7 @@ export function SiteHeader() {
                   <>
                     <Button variant="outline" asChild>
                       <Link href="/app/history" onClick={() => setOpen(false)}>
-                        My prompts
+                        My projects
                       </Link>
                     </Button>
                     <Button asChild>

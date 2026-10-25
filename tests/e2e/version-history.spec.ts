@@ -28,8 +28,9 @@ test.describe("version history (guest/local mode)", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    await page.getByRole("link", { name: "My prompts" }).click();
+    await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
+    await page.getByRole("button", { name: /^All prompts/ }).click();
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
@@ -77,7 +78,8 @@ test.describe("version history (guest/local mode)", () => {
       await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
     }
 
-    await page.getByRole("link", { name: "My prompts" }).click();
+    await page.getByRole("link", { name: "My projects" }).click();
+    await page.getByRole("button", { name: /^All prompts/ }).click();
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
     await page.getByRole("menuitem", { name: "Version history" }).click();
