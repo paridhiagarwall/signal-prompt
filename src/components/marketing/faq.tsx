@@ -1,7 +1,7 @@
 const FAQS = [
   {
     q: "Do I need an account to try it?",
-    a: "Yes. Every feature — the workspace, templates, and settings — requires a free, signed-in account. Sessions time out automatically after an hour and need signing back in.",
+    a: "Yes. Every feature, including the workspace, templates, and settings, requires a free, signed-in account. Sessions time out automatically after an hour, so you'll need to sign back in.",
   },
   {
     q: "Does SignalPrompt actually call Claude, ChatGPT, or other models?",
@@ -13,7 +13,7 @@ const FAQS = [
   },
   {
     q: "Is my saved prompt library synced across devices?",
-    a: "Yes — since every account is signed in, saved prompts, versions, and templates sync to your account and follow you across devices.",
+    a: "Yes. Since every account is signed in, saved prompts, versions, and templates sync to your account and follow you across devices.",
   },
   {
     q: "Is SignalPrompt affiliated with Anthropic, OpenAI, or Meta?",

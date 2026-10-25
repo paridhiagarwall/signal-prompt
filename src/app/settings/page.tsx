@@ -150,14 +150,14 @@ export default function SettingsPage() {
         <div className="mx-auto max-w-2xl px-5 py-16">
           <h1 className="font-heading text-4xl text-foreground">Settings</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Defaults for new prompts, {user ? "synced to your account" : "saved locally in this browser"}.
+            Defaults for new prompts, synced to your account.
           </p>
 
           {providerConfigured === false && (
             <div className="mt-8 flex items-start gap-2 rounded-lg border border-border bg-stone/50 px-4 py-3 text-xs text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Running in <strong className="font-medium text-foreground">demo mode</strong> — no
-              shared AI provider is configured. Generation happens locally and never leaves
+              Running in <strong className="font-medium text-foreground">demo mode</strong>. No
+              shared AI provider is configured, so generation happens locally and never leaves
               your browser, unless you set your own key below.
             </div>
           )}
@@ -382,8 +382,8 @@ export default function SettingsPage() {
                 <>
                   <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   Saved prompts and these settings live in this browser&apos;s local
-                  storage — device-specific, not synced across browsers or devices.
-                  Clearing your browser data removes them.
+                  storage. They&apos;re device-specific, not synced across browsers or
+                  devices, and clearing your browser data removes them.
                   {configured && (
                     <>
                       {" "}
@@ -402,7 +402,7 @@ export default function SettingsPage() {
                 ? "Checking…"
                 : providerConfigured
                   ? "Configured"
-                  : "Not configured — demo mode"}
+                  : "Not configured, running in demo mode"}
             </p>
             {!user && (
               <Button

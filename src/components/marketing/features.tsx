@@ -9,7 +9,7 @@ const FEATURES = [
   {
     icon: SlidersHorizontal,
     title: "Model-aware adaptation",
-    body: "The same request produces different instructions for Claude Code versus ChatGPT versus a local Ollama model — because they need different things.",
+    body: "The same request produces different instructions for Claude Code, ChatGPT, and a local Ollama model, because each one needs something different.",
   },
   {
     icon: ShieldCheck,
@@ -24,7 +24,7 @@ const FEATURES = [
   {
     icon: FileStack,
     title: "Template-driven starts",
-    body: "Twelve ready-made templates for the prompts people write most — PRDs, debugging, refactors, and more.",
+    body: "Twelve ready-made templates for the prompts people write most, from PRDs to debugging and refactors.",
   },
   {
     icon: Gauge,

@@ -6,7 +6,7 @@ import { Faq } from "@/components/marketing/faq";
 
 export const metadata: Metadata = {
   title: "Pricing — SignalPrompt",
-  description: "Proposed SignalPrompt plans. The app currently runs free, in demo mode.",
+  description: "Proposed SignalPrompt plans. Every feature is free today with a signed-in account.",
 };
 
 export default function PricingPage() {
