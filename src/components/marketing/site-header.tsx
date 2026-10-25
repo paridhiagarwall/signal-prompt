@@ -12,6 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useAuth } from "@/components/auth/auth-provider";
 
 const NAV_LINKS = [
   { href: "/#features", label: "Features" },
@@ -22,6 +23,11 @@ const NAV_LINKS = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  // This header renders on public marketing pages (/, /templates, /pricing) too —
+  // without this, a signed-in user browsing those pages saw "Sign in" as if
+  // their session had been lost, even though it hadn't.
+  const { user, configured } = useAuth();
+  const signedIn = configured && Boolean(user);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
@@ -43,12 +49,25 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Button variant="ghost" asChild>
-            <Link href="/login">Sign in</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/app">Start creating</Link>
-          </Button>
+          {signedIn ? (
+            <>
+              <Button variant="ghost" asChild>
+                <Link href="/app/history">My prompts</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/app">Open workspace</Link>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="ghost" asChild>
+                <Link href="/login">Sign in</Link>
+              </Button>
+              <Button asChild>
+                <Link href="/app">Start creating</Link>
+              </Button>
+            </>
+          )}
         </div>
 
         <Sheet open={open} onOpenChange={setOpen}>
@@ -75,16 +94,33 @@ export function SiteHeader() {
                 </Link>
               ))}
               <div className="mt-3 flex flex-col gap-2 px-3">
-                <Button variant="outline" asChild>
-                  <Link href="/login" onClick={() => setOpen(false)}>
-                    Sign in
-                  </Link>
-                </Button>
-                <Button asChild>
-                  <Link href="/app" onClick={() => setOpen(false)}>
-                    Start creating
-                  </Link>
-                </Button>
+                {signedIn ? (
+                  <>
+                    <Button variant="outline" asChild>
+                      <Link href="/app/history" onClick={() => setOpen(false)}>
+                        My prompts
+                      </Link>
+                    </Button>
+                    <Button asChild>
+                      <Link href="/app" onClick={() => setOpen(false)}>
+                        Open workspace
+                      </Link>
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" asChild>
+                      <Link href="/login" onClick={() => setOpen(false)}>
+                        Sign in
+                      </Link>
+                    </Button>
+                    <Button asChild>
+                      <Link href="/app" onClick={() => setOpen(false)}>
+                        Start creating
+                      </Link>
+                    </Button>
+                  </>
+                )}
               </div>
             </nav>
           </SheetContent>
