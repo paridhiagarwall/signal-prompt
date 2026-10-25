@@ -1,8 +1,9 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, Mic, Image as ImageIcon, FileText } from "lucide-react";
-import { motion, type Easing, type Variants } from "motion/react";
+import { motion, useReducedMotion, useScroll, useTransform, type Easing, type Variants } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -29,10 +30,23 @@ export function Hero() {
   const { user, configured } = useAuth();
   const signedIn = configured && Boolean(user);
 
+  const reduceMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
+  // Each decorative shape drifts at its own rate as the hero scrolls past —
+  // the depth cue that makes a flat hero feel like it has layers. Transform
+  // only (no opacity flicker), purely decorative (aria-hidden), and skipped
+  // entirely under prefers-reduced-motion (useScroll/useTransform aren't
+  // covered by the app-wide MotionConfig, unlike whileInView/animate).
+  const blobY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 140]);
+  const blobRotate = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, 25]);
+  const previewY = useTransform(scrollYProgress, [0, 1], reduceMotion ? [0, 0] : [0, -36]);
+
   return (
-    <section className="relative overflow-hidden border-b border-border">
-      <div
+    <section ref={sectionRef} className="relative overflow-hidden border-b border-border">
+      <motion.div
         aria-hidden
+        style={{ y: blobY, rotate: blobRotate }}
         className="pointer-events-none absolute -right-24 top-0 -z-10 h-[460px] w-[640px] bg-[radial-gradient(closest-side,theme(colors.accent)_0%,transparent_100%)] opacity-70"
       />
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-20 lg:grid-cols-[1.05fr_1fr] lg:pt-24 lg:pb-28">
@@ -78,6 +92,7 @@ export function Hero() {
           initial={{ opacity: 0, scale: 0.97 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.6, ease: EASE, delay: 0.25 }}
+          style={{ y: previewY }}
         >
           <ProductPreview />
         </motion.div>

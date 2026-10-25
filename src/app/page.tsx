@@ -18,27 +18,13 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <Reveal>
-          <HowItWorks />
-        </Reveal>
-        <Reveal>
-          <SupportedInputs />
-        </Reveal>
-        <Reveal>
-          <TargetModels />
-        </Reveal>
-        <Reveal>
-          <ExampleTransformations />
-        </Reveal>
-        <Reveal>
-          <Features />
-        </Reveal>
-        <Reveal>
-          <TemplateTeaser />
-        </Reveal>
-        <Reveal>
-          <PricingSection />
-        </Reveal>
+        <HowItWorks />
+        <SupportedInputs />
+        <TargetModels />
+        <ExampleTransformations />
+        <Features />
+        <TemplateTeaser />
+        <PricingSection />
         <Reveal>
           <Faq />
         </Reveal>

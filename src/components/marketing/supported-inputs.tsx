@@ -1,4 +1,7 @@
+"use client";
+
 import { Mic, FileText, Image as ImageIcon, FileUp, Hash, MessageSquareQuote } from "lucide-react";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const INPUTS = [
   { icon: Mic, label: "Voice notes", hint: "Recordings & transcripts" },
@@ -13,18 +16,18 @@ export function SupportedInputs() {
   return (
     <section className="border-b border-border bg-stone/40 py-20">
       <div className="mx-auto max-w-6xl px-5">
-        <div className="max-w-xl">
+        <Reveal className="max-w-xl">
           <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
             Start with whatever you already have
           </h2>
           <p className="mt-3 text-muted-foreground">
             Combine multiple sources in one request, and SignalPrompt reconciles them for you.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <RevealGroup className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           {INPUTS.map((input) => (
-            <div
+            <RevealItem
               key={input.label}
               className="flex flex-col items-start gap-3 rounded-xl border border-border bg-card p-4"
             >
@@ -35,9 +38,9 @@ export function SupportedInputs() {
                 <p className="text-sm font-semibold text-foreground">{input.label}</p>
                 <p className="text-xs text-muted-foreground">{input.hint}</p>
               </div>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );

@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
+import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 
 const TIERS = [
   {
@@ -73,7 +74,7 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
     <section id="pricing" className="py-20">
       <div className="mx-auto max-w-6xl px-5">
         {withHeading && (
-          <div className="max-w-xl">
+          <Reveal className="max-w-xl">
             <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
               Proposed pricing
             </h2>
@@ -81,12 +82,12 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
               These plans are proposed and not yet billable. Every feature is free to use
               today with a signed-in account.
             </p>
-          </div>
+          </Reveal>
         )}
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-4">
+        <RevealGroup className="mt-10 grid gap-5 lg:grid-cols-4">
           {TIERS.map((tier) => (
-            <div
+            <RevealItem
               key={tier.name}
               className={cn(
                 "flex flex-col rounded-2xl border p-6",
@@ -124,9 +125,9 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
                   <Link href="/app">{tier.cta}</Link>
                 )}
               </Button>
-            </div>
+            </RevealItem>
           ))}
-        </div>
+        </RevealGroup>
       </div>
     </section>
   );
