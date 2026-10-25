@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { InputPanel } from "@/components/app/input-panel";
 import { ConfigPanel } from "@/components/app/config-panel";
 import { OutputPanel } from "@/components/app/output-panel";
-import { useWorkspaceStore } from "@/store/workspace-store";
+import { consumeRestorableDraftFlag, useWorkspaceStore } from "@/store/workspace-store";
 import { getTemplate } from "@/lib/templates";
 import { DEFAULT_PROMPT_CONFIG } from "@/lib/prompt-engine";
 import { getSettings } from "@/lib/storage/settings";
@@ -31,6 +31,12 @@ function WorkspaceInner() {
     else toast.info(lastNotice.message);
     clearNotice();
   }, [lastNotice, clearNotice]);
+
+  useEffect(() => {
+    if (consumeRestorableDraftFlag()) {
+      toast.info("Restored your unsaved draft.");
+    }
+  }, []);
 
   // Apply saved /settings defaults the first time this workspace mounts in a
   // pristine state, without clobbering a session the user is already mid-edit on.
