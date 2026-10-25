@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   // directories, both `next build` processes would race on writing the same .next/,
   // corrupting it.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  async redirects() {
+    return [{ source: "/settings", destination: "/app/settings", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

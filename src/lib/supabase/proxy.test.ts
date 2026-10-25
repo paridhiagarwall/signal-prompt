@@ -34,7 +34,8 @@ describe("isProtectedPath / isSessionExpired", () => {
     expect(isProtectedPath("/app")).toBe(true);
     expect(isProtectedPath("/app/history")).toBe(true);
     expect(isProtectedPath("/app/usage")).toBe(true);
-    expect(isProtectedPath("/settings")).toBe(true);
+    expect(isProtectedPath("/app/settings")).toBe(true);
+    expect(isProtectedPath("/settings")).toBe(false); // retired route, see next.config.ts redirects()
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/templates")).toBe(false);
     expect(isProtectedPath("/pricing")).toBe(false);

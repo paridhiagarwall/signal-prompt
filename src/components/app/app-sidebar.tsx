@@ -33,7 +33,7 @@ const NAV_ITEMS = [
   { href: "/app/history", label: "My projects", icon: Library },
   { href: "/app/templates", label: "Templates", icon: LayoutGrid },
   { href: "/app/usage", label: "Usage", icon: Gauge },
-  { href: "/settings", label: "Settings", icon: SettingsIcon },
+  { href: "/app/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 export function AppSidebarContent({ onNavigate }: { onNavigate?: () => void }) {

@@ -169,7 +169,7 @@ test.describe("app shell requires sign-in", () => {
   // once caused tests to hit real production Supabase).
   test.use({ extraHTTPHeaders: { "x-e2e-bypass-auth": "0" } });
 
-  for (const path of ["/app", "/app/history", "/app/usage", "/app/templates", "/settings"]) {
+  for (const path of ["/app", "/app/history", "/app/usage", "/app/templates", "/app/settings"]) {
     test(`direct access to ${path} without accounts configured redirects to /accounts-required`, async ({
       page,
     }) => {
