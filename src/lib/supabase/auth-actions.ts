@@ -9,28 +9,9 @@ export interface AuthResult {
   needsEmailConfirmation?: boolean;
 }
 
-export async function signUpWithPassword(email: string, password: string): Promise<AuthResult> {
-  if (!isSupabaseConfigured()) {
-    return { error: "Cloud accounts aren't configured in this deployment yet." };
-  }
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) return { error: error.message };
-
-  // When email confirmation is required, Supabase returns a user with no active session.
-  const needsEmailConfirmation = Boolean(data.user) && !data.session;
-  return { error: null, needsEmailConfirmation };
-}
-
-export async function signInWithPassword(email: string, password: string): Promise<AuthResult> {
-  if (!isSupabaseConfigured()) {
-    return { error: "Cloud accounts aren't configured in this deployment yet." };
-  }
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) return { error: error.message };
-  return { error: null };
-}
+// signUpWithPassword / signInWithPassword moved to src/app/api/auth/{sign-in,sign-up}/route.ts
+// (Route Handlers, called over fetch() from the forms) — see that file for why. signOut stays
+// a Server Action: it's only ever triggered by a real user click, never needs mocking in tests.
 
 export async function signOut(): Promise<AuthResult> {
   if (!isSupabaseConfigured()) return { error: null };
