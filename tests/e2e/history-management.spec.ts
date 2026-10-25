@@ -13,11 +13,11 @@ async function saveNewPrompt(page: import("@playwright/test").Page, objective: s
   await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 }
 
-/** My projects > list of projects > sublist of prompts — drill into the
- * "All prompts" scope from the top-level project list. */
-async function openAllPrompts(page: import("@playwright/test").Page) {
+/** My projects > list of projects > sublist of prompts — none of these
+ * tests move a prompt into a project, so it always lands in "Ungrouped". */
+async function openUngrouped(page: import("@playwright/test").Page) {
   await page.goto("/app/history");
-  await page.getByRole("button", { name: /^All prompts/ }).click();
+  await page.getByRole("button", { name: /^Ungrouped/ }).click();
 }
 
 test.describe("My projects — search and filtering", () => {
@@ -29,7 +29,7 @@ test.describe("My projects — search and filtering", () => {
 
     await page.getByRole("link", { name: "My projects" }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    await page.getByRole("button", { name: /^All prompts/ }).click();
+    await page.getByRole("button", { name: /^Ungrouped/ }).click();
 
     const search = page.getByPlaceholder("Search saved prompts…");
     await search.fill(`zephyr`);
@@ -47,7 +47,7 @@ test.describe("My projects — search and filtering", () => {
     await saveNewPrompt(page, `Combo filter target ${unique}`, "Marketing & content");
     await saveNewPrompt(page, `Combo filter other ${unique}`, "Research & analysis");
 
-    await openAllPrompts(page);
+    await openUngrouped(page);
     await page.getByPlaceholder("Search saved prompts…").fill(`Combo filter`);
     await page.getByRole("combobox").click(); // the only combobox left is the category filter
     await page.getByRole("option", { name: "Marketing & content" }).click();
@@ -64,7 +64,7 @@ test.describe("My projects — search and filtering", () => {
     await expect(page.getByText("No saved prompts yet")).toBeVisible();
 
     await saveNewPrompt(page, `Only this one ${Date.now()}`);
-    await openAllPrompts(page);
+    await openUngrouped(page);
     await page.getByPlaceholder("Search saved prompts…").fill("definitely-does-not-exist-xyz");
     await expect(page.getByText("No prompts match your search")).toBeVisible();
   });
@@ -75,7 +75,7 @@ test.describe("My projects — rename, duplicate, delete", () => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const objective = `Rename me ${Date.now()}`;
     await saveNewPrompt(page, objective);
-    await openAllPrompts(page);
+    await openUngrouped(page);
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
@@ -110,7 +110,7 @@ test.describe("My projects — rename, duplicate, delete", () => {
     await page.getByRole("button", { name: "Save prompt" }).click();
     await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
 
-    await openAllPrompts(page);
+    await openUngrouped(page);
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
@@ -128,7 +128,7 @@ test.describe("My projects — rename, duplicate, delete", () => {
     test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
     const objective = `Delete me ${Date.now()}`;
     await saveNewPrompt(page, objective);
-    await openAllPrompts(page);
+    await openUngrouped(page);
 
     const row = page.locator("li", { hasText: objective });
     await row.getByRole("button", { name: `Actions for ${objective}` }).click();

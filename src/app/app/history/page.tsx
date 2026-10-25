@@ -114,7 +114,7 @@ export default function HistoryPage() {
       if (p.projectId) byProject.set(p.projectId, (byProject.get(p.projectId) ?? 0) + 1);
       else ungrouped += 1;
     }
-    return { all: prompts.length, ungrouped, byProject };
+    return { ungrouped, byProject };
   }, [prompts]);
 
   // If the project currently being viewed gets deleted out from under us,
@@ -122,11 +122,11 @@ export default function HistoryPage() {
   // sublist for a project that no longer exists — derived during render so
   // it corrects itself the moment `projects` updates, no extra effect needed.
   const effectiveView =
-    view && view !== "all" && view !== "ungrouped" && !projects.some((p) => p.id === view) ? null : view;
+    view && view !== "ungrouped" && !projects.some((p) => p.id === view) ? null : view;
 
   const viewBase = useMemo(() => {
     if (effectiveView === "ungrouped") return prompts.filter((p) => !p.projectId);
-    if (effectiveView && effectiveView !== "all") return prompts.filter((p) => p.projectId === effectiveView);
+    if (effectiveView) return prompts.filter((p) => p.projectId === effectiveView);
     return prompts;
   }, [prompts, effectiveView]);
 
@@ -138,12 +138,7 @@ export default function HistoryPage() {
     });
   }, [viewBase, query, category]);
 
-  const viewTitle =
-    effectiveView === "all"
-      ? "All prompts"
-      : effectiveView === "ungrouped"
-        ? "Ungrouped"
-        : (projectName(effectiveView) ?? "Project");
+  const viewTitle = effectiveView === "ungrouped" ? "Ungrouped" : (projectName(effectiveView) ?? "Project");
 
   function openView(id: string) {
     setView(id);
@@ -420,23 +415,6 @@ export default function HistoryPage() {
             </div>
           ) : (
             <ul className="mt-6 space-y-3">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => openView("all")}
-                  className="flex w-full items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition-colors hover:border-primary/50"
-                >
-                  <span className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
-                      <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
-                    </span>
-                    <span className="text-sm font-medium text-foreground">
-                      All prompts <span className="font-normal text-muted-foreground">({counts.all})</span>
-                    </span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                </button>
-              </li>
               {counts.ungrouped > 0 && (
                 <li>
                   <button
