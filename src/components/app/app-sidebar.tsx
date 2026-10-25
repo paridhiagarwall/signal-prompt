@@ -31,7 +31,7 @@ import {
 const NAV_ITEMS = [
   { href: "/app", label: "New prompt", icon: FilePlus2, exact: true },
   { href: "/app/history", label: "My prompts", icon: Library },
-  { href: "/templates", label: "Templates", icon: LayoutGrid },
+  { href: "/app/templates", label: "Templates", icon: LayoutGrid },
   { href: "/app/usage", label: "Usage", icon: Gauge },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];

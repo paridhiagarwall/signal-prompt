@@ -51,6 +51,23 @@ test.describe("navigation", () => {
     expect(response?.status()).toBe(404);
   });
 
+  test("sidebar Templates link stays inside the workspace, not the public marketing page", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "sidebar nav is desktop-only; covered by the desktop project");
+    await page.goto("/app");
+    await page.getByRole("link", { name: "Templates" }).click();
+    await expect(page).toHaveURL(/\/app\/templates$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Templates" })).toBeVisible();
+    // The workspace sidebar/topbar must still be present — a visitor who was
+    // signed in a moment ago should never land back on marketing chrome.
+    await expect(page.getByRole("link", { name: "New prompt" })).toBeVisible();
+
+    await page.getByRole("link", { name: "Use template" }).first().click();
+    await expect(page).toHaveURL(/\/app\?template=/);
+  });
+
   test("template search actually filters the visible cards", async ({ page }) => {
     await page.goto("/templates");
     const search = page.getByPlaceholder("Search templates…");
@@ -152,7 +169,7 @@ test.describe("app shell requires sign-in", () => {
   // once caused tests to hit real production Supabase).
   test.use({ extraHTTPHeaders: { "x-e2e-bypass-auth": "0" } });
 
-  for (const path of ["/app", "/app/history", "/app/usage", "/settings"]) {
+  for (const path of ["/app", "/app/history", "/app/usage", "/app/templates", "/settings"]) {
     test(`direct access to ${path} without accounts configured redirects to /accounts-required`, async ({
       page,
     }) => {
