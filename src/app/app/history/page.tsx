@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, Settings2, FolderInput, History, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, MoreVertical, Pencil, Copy, Trash2, FolderOpen, Loader2, AlertTriangle, Cloud, HardDrive, Plus, FolderInput, History, RotateCcw, ChevronDown, ChevronUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -372,8 +372,9 @@ export default function HistoryPage() {
                 )}
               </p>
             </div>
-            <Button variant="outline" size="icon" aria-label="Manage projects" onClick={() => setManageOpen(true)}>
-              <Settings2 className="h-4 w-4" />
+            <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={() => setManageOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Create project
             </Button>
           </div>
 
@@ -506,7 +507,7 @@ export default function HistoryPage() {
               </p>
               <p className="text-sm text-muted-foreground">
                 {viewBase.length === 0
-                  ? "Generate a prompt and save it here, or move one in from Manage projects."
+                  ? "Generate a prompt and save it here, or move one in using its own “Move to project” action."
                   : "Try a different search term or category."}
               </p>
             </div>

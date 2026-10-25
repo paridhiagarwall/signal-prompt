@@ -23,7 +23,7 @@ test.describe("projects (guest/local mode)", () => {
 
     // Create a project via the manage-projects dialog (reachable from the
     // top-level list).
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const projectName = `Marketing ${Date.now()}`;
     const manageDialog = page.getByRole("dialog");
     await manageDialog.getByPlaceholder("New project name…").fill(projectName);
@@ -53,7 +53,7 @@ test.describe("projects (guest/local mode)", () => {
 
     // Deleting the project ungroups the prompt instead of deleting it.
     await page.getByRole("button", { name: "My projects" }).click();
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     await page.getByRole("button", { name: `Delete ${projectName}` }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText("Project deleted. Its prompts are now ungrouped.")).toBeVisible();
@@ -72,7 +72,7 @@ test.describe("projects (guest/local mode)", () => {
     page,
   }) => {
     await page.goto("/app/history");
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const manageDialog = page.getByRole("dialog");
     const originalName = `Before rename ${Date.now()}`;
     await manageDialog.getByPlaceholder("New project name…").fill(originalName);
@@ -98,7 +98,7 @@ test.describe("projects (guest/local mode)", () => {
 
   test("many projects (6+) all appear in the manage dialog", async ({ page }) => {
     await page.goto("/app/history");
-    await page.getByRole("button", { name: "Manage projects" }).click();
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
     const manageDialog = page.getByRole("dialog");
 
     const names = Array.from({ length: 6 }, (_, i) => `Bulk project ${i + 1} ${Date.now()}`);
