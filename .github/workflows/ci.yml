@@ -84,6 +84,7 @@ jobs:
     needs: checks
     if: github.event_name == 'pull_request'
     permissions:
+      contents: read
       deployments: read
       statuses: read
     steps:
