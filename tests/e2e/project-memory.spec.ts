@@ -44,7 +44,10 @@ test.describe("project memory (guest/local mode)", () => {
 
     await page.getByRole("link", { name: "My prompts", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/history$/);
-    await expect(page.locator("li").filter({ hasText: "Write a product announcement" })).toContainText(projectName);
+    // My prompts groups by project — the prompt lands under a
+    // "<project name> (1)" section instead of carrying a per-row badge.
+    const projectGroup = page.locator("section", { has: page.getByRole("button", { name: `${projectName} (1)` }) });
+    await expect(projectGroup.locator("li", { hasText: "Write a product announcement" })).toBeVisible();
   });
 
   test("switching projects swaps which facts are included, and clearing the project removes them", async ({
