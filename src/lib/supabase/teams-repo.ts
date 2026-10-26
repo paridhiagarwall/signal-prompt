@@ -93,24 +93,31 @@ export async function createTeam(name: string): Promise<CloudResult<Team>> {
   const { supabase, user, authError } = await requireUser();
   if (!user) return { data: null, error: authError };
 
-  const { data: team, error: teamError } = await supabase
+  // No chained .select() on this insert deliberately — that would make
+  // Supabase re-select the new row under teams' own SELECT policy
+  // (is_team_member) to return it, and the owner's team_members row (below)
+  // doesn't exist yet at that point, so the row wouldn't be visible even
+  // though the INSERT's own WITH CHECK just allowed it. Generating the id
+  // client-side sidesteps needing that row back at all.
+  const id = crypto.randomUUID();
+  const createdAt = new Date().toISOString();
+
+  const { error: teamError } = await supabase
     .from("teams")
-    .insert({ name: trimmed, owner_id: user.id })
-    .select("*")
-    .single();
+    .insert({ id, name: trimmed, owner_id: user.id, created_at: createdAt });
   if (teamError) return { data: null, error: teamError.message };
 
   const { error: memberError } = await supabase
     .from("team_members")
-    .insert({ team_id: team.id, user_id: user.id, role: "owner" });
+    .insert({ team_id: id, user_id: user.id, role: "owner" });
   if (memberError) {
     // Roll back the orphaned team rather than leave a team with no members.
-    await supabase.from("teams").delete().eq("id", team.id);
+    await supabase.from("teams").delete().eq("id", id);
     return { data: null, error: memberError.message };
   }
 
   return {
-    data: { id: team.id, name: team.name, ownerId: team.owner_id, createdAt: team.created_at, role: "owner" },
+    data: { id, name: trimmed, ownerId: user.id, createdAt, role: "owner" },
     error: null,
   };
 }
