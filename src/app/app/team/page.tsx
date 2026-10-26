@@ -6,6 +6,7 @@ import { CloudOff, Loader2, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/components/auth/auth-provider";
 import { createTeam, listMyTeams, type Team } from "@/lib/supabase/teams-repo";
@@ -78,20 +79,23 @@ export default function TeamPage() {
         </div>
       ) : (
         <>
-          <div className="mt-8 flex gap-2">
-            <Input
-              value={newTeamName}
-              onChange={(e) => setNewTeamName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleCreateTeam();
-              }}
-              placeholder="Team name"
-              aria-label="New team name"
-            />
-            <Button onClick={handleCreateTeam} disabled={creating || !newTeamName.trim()} className="shrink-0 gap-1.5">
-              {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-              Create team
-            </Button>
+          <div className="mt-8 space-y-1.5">
+            <Label htmlFor="new-team-name">Team name</Label>
+            <div className="flex gap-2">
+              <Input
+                id="new-team-name"
+                value={newTeamName}
+                onChange={(e) => setNewTeamName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") handleCreateTeam();
+                }}
+                placeholder="e.g. Marketing team"
+              />
+              <Button onClick={handleCreateTeam} disabled={creating || !newTeamName.trim()} className="shrink-0 gap-1.5">
+                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                Create team
+              </Button>
+            </div>
           </div>
 
           <div className="mt-6">
