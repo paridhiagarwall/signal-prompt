@@ -3,8 +3,9 @@
 import { createClient } from "./server";
 import { encryptSecret, isSecretBoxConfigured } from "@/lib/crypto/secret-box";
 import type { CloudResult } from "./prompts-repo";
+import type { AiProviderId } from "@/lib/ai/provider";
 
-export type ByokProviderId = "anthropic" | "ollama";
+export type ByokProviderId = AiProviderId;
 
 export interface ByokStatus {
   provider: ByokProviderId | null;

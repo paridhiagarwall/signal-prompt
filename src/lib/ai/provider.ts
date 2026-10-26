@@ -9,8 +9,12 @@
  * Code, ChatGPT, Llama, Ollama, other) the generated prompt is written FOR. See
  * generate.ts for that distinction enforced in the system prompt.
  *
- * Two providers are supported. OLLAMA_API_KEY is checked first (the currently
- * active configuration); ANTHROPIC_API_KEY works too if set instead/as well.
+ * The SHARED (server-funded) provider stays just the two it's always been —
+ * OLLAMA_API_KEY checked first, then ANTHROPIC_API_KEY — since adding a new
+ * shared provider means this deployment paying for it. Everything else below
+ * is only reachable as a user's own BYOK key (see byok-repo.ts): bring an
+ * OpenAI/OpenRouter/Google/Groq/Mistral/DeepSeek/xAI key and generation runs
+ * on that account instead, at no cost to this deployment.
  */
 
 export type ProviderErrorKind =
@@ -31,8 +35,23 @@ export class ProviderError extends Error {
   }
 }
 
+/** Every generation-provider id this app can call directly — the shared (env-var)
+ * provider is restricted to "anthropic" | "ollama", but a signed-in user's own
+ * BYOK key can be any of these. Single source of truth; byok-repo.ts's
+ * ByokProviderId re-exports this rather than declaring its own copy. */
+export type AiProviderId =
+  | "anthropic"
+  | "ollama"
+  | "openai"
+  | "openrouter"
+  | "google"
+  | "groq"
+  | "mistral"
+  | "deepseek"
+  | "xai";
+
 export interface AIProvider {
-  id: "anthropic" | "ollama";
+  id: AiProviderId;
   label: string;
   model: string;
   complete: (input: { system: string; prompt: string; timeoutMs?: number }) => Promise<string>;
@@ -41,6 +60,13 @@ export interface AIProvider {
 const DEFAULT_TIMEOUT_MS = 45_000;
 const ANTHROPIC_MODEL = "claude-sonnet-5-5";
 const OLLAMA_MODEL = "gpt-oss:120b";
+const OPENAI_MODEL = "gpt-6-astra";
+const OPENROUTER_MODEL = "anthropic/claude-sonnet-5.5";
+const GOOGLE_MODEL = "gemini-3.8-flash";
+const GROQ_MODEL = "llama-3.3-70b-versatile";
+const MISTRAL_MODEL = "mistral-large-4-0";
+const DEEPSEEK_MODEL = "deepseek-chat";
+const XAI_MODEL = "grok-4.7";
 
 async function timedFetch(
   url: string,
@@ -155,12 +181,102 @@ function ollamaProvider(apiKey: string): AIProvider {
   };
 }
 
+/** OpenAI, OpenRouter, Groq, Mistral, DeepSeek, and xAI all speak the same
+ * OpenAI-compatible chat-completions shape — one request/response parser
+ * covers all six, only the base URL/model/label/id differ. */
+function openAiCompatibleProvider(
+  id: AiProviderId,
+  label: string,
+  baseUrl: string,
+  model: string,
+  apiKey: string
+): AIProvider {
+  return {
+    id,
+    label,
+    model,
+    async complete({ system, prompt, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+      const res = await timedFetch(
+        `${baseUrl}/chat/completions`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: prompt },
+            ],
+          }),
+        },
+        timeoutMs,
+        label
+      );
+
+      if (!res.ok) throw classifyHttpError(res.status);
+
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        throw new ProviderError("invalid_response", "Provider response was not valid JSON.");
+      }
+
+      const text = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content;
+      if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
+      return text;
+    },
+  };
+}
+
+/** Gemini's REST API takes the key as a query param, not a header, and uses
+ * its own contents/parts request shape — not OpenAI-compatible. */
+function googleProvider(apiKey: string): AIProvider {
+  return {
+    id: "google",
+    label: "Google",
+    model: GOOGLE_MODEL,
+    async complete({ system, prompt, timeoutMs = DEFAULT_TIMEOUT_MS }) {
+      const res = await timedFetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${GOOGLE_MODEL}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+          }),
+        },
+        timeoutMs,
+        "Google"
+      );
+
+      if (!res.ok) throw classifyHttpError(res.status);
+
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch {
+        throw new ProviderError("invalid_response", "Provider response was not valid JSON.");
+      }
+
+      const candidates = (data as { candidates?: { content?: { parts?: { text?: string }[] } }[] })?.candidates;
+      const text = candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
+      if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
+      return text;
+    },
+  };
+}
+
 export function isProviderConfigured(): boolean {
   return Boolean(process.env.OLLAMA_API_KEY || process.env.ANTHROPIC_API_KEY);
 }
 
 export interface ProviderOverride {
-  provider: "anthropic" | "ollama";
+  provider: AiProviderId;
   apiKey: string;
 }
 
@@ -168,7 +284,33 @@ export interface ProviderOverride {
  * priority over the shared server-configured provider when present. */
 export function getConfiguredProvider(override?: ProviderOverride | null): AIProvider | null {
   if (override) {
-    return override.provider === "anthropic" ? anthropicProvider(override.apiKey) : ollamaProvider(override.apiKey);
+    const { provider, apiKey } = override;
+    switch (provider) {
+      case "anthropic":
+        return anthropicProvider(apiKey);
+      case "ollama":
+        return ollamaProvider(apiKey);
+      case "openai":
+        return openAiCompatibleProvider("openai", "OpenAI", "https://api.openai.com/v1", OPENAI_MODEL, apiKey);
+      case "openrouter":
+        return openAiCompatibleProvider(
+          "openrouter",
+          "OpenRouter",
+          "https://openrouter.ai/api/v1",
+          OPENROUTER_MODEL,
+          apiKey
+        );
+      case "groq":
+        return openAiCompatibleProvider("groq", "Groq", "https://api.groq.com/openai/v1", GROQ_MODEL, apiKey);
+      case "mistral":
+        return openAiCompatibleProvider("mistral", "Mistral", "https://api.mistral.ai/v1", MISTRAL_MODEL, apiKey);
+      case "deepseek":
+        return openAiCompatibleProvider("deepseek", "DeepSeek", "https://api.deepseek.com", DEEPSEEK_MODEL, apiKey);
+      case "xai":
+        return openAiCompatibleProvider("xai", "xAI", "https://api.x.ai/v1", XAI_MODEL, apiKey);
+      case "google":
+        return googleProvider(apiKey);
+    }
   }
 
   const ollamaKey = process.env.OLLAMA_API_KEY;
