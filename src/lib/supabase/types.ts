@@ -127,12 +127,85 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["user_preferences"]["Insert"]>;
         Relationships: [];
       };
+      teams: {
+        Row: {
+          id: string;
+          name: string;
+          owner_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          owner_id: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["teams"]["Insert"]>;
+        Relationships: [];
+      };
+      team_members: {
+        Row: {
+          team_id: string;
+          user_id: string;
+          role: "owner" | "member";
+          created_at: string;
+        };
+        Insert: {
+          team_id: string;
+          user_id: string;
+          role?: "owner" | "member";
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["team_members"]["Insert"]>;
+        Relationships: [
+          {
+            foreignKeyName: "team_members_team_id_fkey";
+            columns: ["team_id"];
+            referencedRelation: "teams";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      team_invites: {
+        Row: {
+          id: string;
+          team_id: string;
+          email: string;
+          token: string;
+          invited_by: string;
+          created_at: string;
+          accepted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          team_id: string;
+          email: string;
+          token?: string;
+          invited_by: string;
+          created_at?: string;
+          accepted_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["team_invites"]["Insert"]>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       delete_own_account: {
         Args: Record<string, never>;
         Returns: void;
+      };
+      get_team_invite: {
+        Args: { p_token: string };
+        Returns: { team_name: string; email: string; already_member: boolean; valid: boolean }[];
+      };
+      accept_team_invite: {
+        Args: { p_token: string };
+        Returns: string;
+      };
+      get_team_members: {
+        Args: { p_team_id: string };
+        Returns: { member_user_id: string; email: string; role: "owner" | "member"; joined_at: string }[];
       };
     };
   };

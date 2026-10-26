@@ -10,6 +10,7 @@ import {
   Settings as SettingsIcon,
   Gauge,
   Menu,
+  Users,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
@@ -19,10 +20,11 @@ import { useWorkspaceStore } from "@/store/workspace-store";
 import { useSidebarStore } from "@/store/sidebar-store";
 
 const NAV_ITEMS = [
+  { href: "/app/usage", label: "Analytics", icon: Gauge },
   { href: "/app", label: "New prompt", icon: FilePlus2, exact: true },
   { href: "/app/history", label: "My projects", icon: Library },
   { href: "/app/templates", label: "Templates", icon: LayoutGrid },
-  { href: "/app/usage", label: "Analytics", icon: Gauge },
+  { href: "/app/team", label: "Team", icon: Users },
   { href: "/app/settings", label: "Settings", icon: SettingsIcon },
 ];
 

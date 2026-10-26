@@ -39,7 +39,7 @@ async function expectNoHorizontalScroll(page: Page) {
 }
 
 test.describe("accessibility — icon-only controls have real names", () => {
-  for (const path of ["/", "/templates", "/pricing", "/app", "/app/history", "/app/usage", "/app/templates", "/app/settings"]) {
+  for (const path of ["/", "/templates", "/pricing", "/app", "/app/history", "/app/usage", "/app/templates", "/app/team", "/app/settings"]) {
     test(`${path} has no unlabeled icon-only controls`, async ({ page }) => {
       await page.goto(path);
       await expectNoUnlabeledIconControls(page);
@@ -48,7 +48,7 @@ test.describe("accessibility — icon-only controls have real names", () => {
 });
 
 test.describe("accessibility — heading structure", () => {
-  for (const path of ["/", "/templates", "/pricing", "/app", "/app/history", "/app/templates", "/app/settings"]) {
+  for (const path of ["/", "/templates", "/pricing", "/app", "/app/history", "/app/templates", "/app/team", "/app/settings"]) {
     test(`${path} has exactly one <h1>`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator("h1")).toHaveCount(1);
