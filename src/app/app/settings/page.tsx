@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound } from "lucide-react";
+import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound, Lock, TriangleAlert } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/storage/settings";
 import { ProviderModelPicker } from "@/components/app/provider-model-picker";
 import { loadSettings, persistSettings } from "@/lib/settings-library";
 import { useAuth } from "@/components/auth/auth-provider";
-import { signOut } from "@/lib/supabase/auth-actions";
+import { signOut, updatePassword, deleteAccount } from "@/lib/supabase/auth-actions";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,6 +51,12 @@ export default function SettingsPage() {
   const [byokProvider, setByokProvider] = useState<ByokProviderId>("anthropic");
   const [byokKeyInput, setByokKeyInput] = useState("");
   const [byokSaving, setByokSaving] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     // Client-only mount flag, required before reading the theme (avoids hydration mismatch).
@@ -141,6 +147,41 @@ export default function SettingsPage() {
     window.location.href = "/";
   }
 
+  async function handleChangePassword() {
+    setPasswordError(null);
+    if (newPassword.length < 8) {
+      setPasswordError("Password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("Passwords don't match.");
+      return;
+    }
+    setPasswordSaving(true);
+    const { error } = await updatePassword(newPassword);
+    setPasswordSaving(false);
+    if (error) {
+      setPasswordError(error);
+      return;
+    }
+    setNewPassword("");
+    setConfirmPassword("");
+    toast.success("Password updated.");
+  }
+
+  async function handleDeleteAccount() {
+    setDeleting(true);
+    const { error } = await deleteAccount();
+    if (error) {
+      setDeleting(false);
+      toast.error(`Couldn't delete your account: ${error}`);
+      return;
+    }
+    // Full navigation — same reason as handleSignOut above.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- intentional, see comment above
+    window.location.href = "/";
+  }
+
   return (
     <div className="mx-auto max-w-2xl px-5 py-8">
       <h1 className="font-heading text-3xl text-foreground">Settings</h1>
@@ -165,32 +206,86 @@ export default function SettingsPage() {
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking session…
             </p>
           ) : user ? (
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-foreground">{user.email}</p>
-                <p className="text-xs text-muted-foreground">Signed in</p>
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{user.email}</p>
+                  <p className="text-xs text-muted-foreground">Signed in</p>
+                </div>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="shrink-0 gap-1.5">
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign out
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Sign out?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        You&apos;ll need to sign in again to reach your synced prompts.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="outline" size="sm" className="shrink-0 gap-1.5">
-                    <LogOut className="h-3.5 w-3.5" />
-                    Sign out
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Sign out?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      You&apos;ll need to sign in again to reach your synced prompts.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleSignOut}>Sign out</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
+
+              <div className="space-y-3 border-t border-border pt-4">
+                <div>
+                  <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    <Lock className="h-3.5 w-3.5" /> Password
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {user.app_metadata?.provider === "google"
+                      ? "You signed in with Google. Set a password here if you'd also like to sign in with your email."
+                      : "Set a new password for signing in."}
+                  </p>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="new-password">New password</Label>
+                    <Input
+                      id="new-password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="confirm-password">Confirm password</Label>
+                    <Input
+                      id="confirm-password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                    />
+                  </div>
+                </div>
+                {passwordError && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {passwordError}
+                  </p>
+                )}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={passwordSaving || newPassword.length === 0 || confirmPassword.length === 0}
+                  onClick={handleChangePassword}
+                  className="gap-1.5"
+                >
+                  {passwordSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {passwordSaving ? "Updating…" : "Update password"}
+                </Button>
+              </div>
+            </>
           ) : (
             <div className="flex items-center justify-between gap-3">
               <p className="text-sm text-muted-foreground">Not signed in.</p>
@@ -404,6 +499,58 @@ export default function SettingsPage() {
           </Button>
         )}
       </section>
+
+      {configured && user && (
+        <section className="mt-6 space-y-3 rounded-xl border border-destructive/40 bg-card p-6">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-destructive">
+            <TriangleAlert className="h-3.5 w-3.5" /> Danger zone
+          </h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Deleting your account permanently removes your saved prompts, projects, and
+            settings. This can&apos;t be undone.
+          </p>
+          <AlertDialog onOpenChange={(open) => !open && setDeleteConfirmText("")}>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" className="gap-2 text-destructive hover:text-destructive">
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete account
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This permanently deletes {user.email} and every prompt, project, and
+                  setting tied to it. There&apos;s no way to undo this.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="delete-confirm">
+                  Type <span className="font-mono font-semibold text-foreground">DELETE</span> to
+                  confirm
+                </Label>
+                <Input
+                  id="delete-confirm"
+                  autoComplete="off"
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                />
+              </div>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  disabled={deleteConfirmText !== "DELETE" || deleting}
+                  onClick={handleDeleteAccount}
+                  className="gap-1.5 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {deleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {deleting ? "Deleting…" : "Delete account"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </section>
+      )}
     </div>
   );
 }

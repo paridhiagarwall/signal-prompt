@@ -23,3 +23,34 @@ export async function signOut(): Promise<AuthResult> {
   if (error) return { error: error.message };
   return { error: null };
 }
+
+/** Requires an active session — the password/email forms never expose this to a signed-out user. */
+export async function updatePassword(newPassword: string): Promise<AuthResult> {
+  if (!isSupabaseConfigured()) return { error: "Cloud accounts aren't configured in this deployment yet." };
+  if (newPassword.length < 8) return { error: "Password must be at least 8 characters." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) return { error: error.message };
+  return { error: null };
+}
+
+/**
+ * Permanently deletes the signed-in user's account and everything tied to it
+ * (prompts, projects, saved keys, preferences) via the delete_own_account()
+ * Postgres function (see supabase/migrations/0005_delete_own_account.sql) —
+ * it runs SECURITY DEFINER but only ever targets auth.uid(), so this never
+ * needs the service-role key. Irreversible; the caller must confirm first.
+ */
+export async function deleteAccount(): Promise<AuthResult> {
+  if (!isSupabaseConfigured()) return { error: "Cloud accounts aren't configured in this deployment yet." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_own_account");
+  if (error) return { error: error.message };
+
+  await supabase.auth.signOut();
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE);
+  return { error: null };
+}
