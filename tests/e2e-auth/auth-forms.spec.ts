@@ -46,6 +46,7 @@ test.describe("sanity — the real forms actually render on this build", () => {
     await page.goto("/login");
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(page.getByText("Accounts aren't configured")).not.toBeVisible();
   });
 
@@ -53,7 +54,45 @@ test.describe("sanity — the real forms actually render on this build", () => {
     await page.goto("/signup");
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     await expect(page.getByText("Accounts aren't configured")).not.toBeVisible();
+  });
+});
+
+test.describe("Google OAuth button", () => {
+  // signInWithOAuth() navigates the tab itself to Supabase's own
+  // /auth/v1/authorize endpoint — intercepted here (never actually reaches
+  // Google) purely to confirm the right provider/redirect params were sent,
+  // consistent with this file's zero-real-Supabase-traffic approach.
+  async function interceptAuthorize(page: Page) {
+    let requestUrl: URL | null = null;
+    await page.route("**/auth/v1/authorize**", (route) => {
+      requestUrl = new URL(route.request().url());
+      // Fulfilling (not aborting) avoids an unhandled navigation-failed
+      // console error for a URL that was never meant to really resolve.
+      return route.fulfill({ status: 200, contentType: "text/plain", body: "" });
+    });
+    return () => requestUrl;
+  }
+
+  test("clicking it on /login requests Google OAuth via Supabase, with the right redirect", async ({ page }) => {
+    const getUrl = await interceptAuthorize(page);
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(async () => expect(getUrl()).not.toBeNull()).toPass({ timeout: 5000 });
+    const url = getUrl()!;
+    expect(url.searchParams.get("provider")).toBe("google");
+    expect(url.searchParams.get("redirect_to")).toContain("/auth/callback");
+  });
+
+  test("clicking it on /signup requests Google OAuth via Supabase, with the right redirect", async ({ page }) => {
+    const getUrl = await interceptAuthorize(page);
+    await page.goto("/signup");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(async () => expect(getUrl()).not.toBeNull()).toPass({ timeout: 5000 });
+    const url = getUrl()!;
+    expect(url.searchParams.get("provider")).toBe("google");
+    expect(url.searchParams.get("redirect_to")).toContain("/auth/callback");
   });
 });
 

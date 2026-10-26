@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
+import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 
 /** Only an internal path is a safe post-sign-up redirect; anything else falls back to /app. */
 function safeNext(value: string | null): string {
@@ -81,53 +82,63 @@ function SignUpFormInner() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-      <div className="space-y-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+    <div className="space-y-4">
+      <GoogleAuthButton next={next} label="Continue with Google" />
+
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">or</span>
+        <div className="h-px flex-1 bg-border" />
       </div>
 
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">At least 8 characters.</p>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" disabled={submitting} className="w-full gap-2">
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {submitting ? "Creating account…" : "Create account"}
+        </Button>
+
+        <p className="text-center text-sm text-muted-foreground">
+          Already have an account?{" "}
+          <Link
+            href={next === "/app" ? "/login" : `/login?next=${encodeURIComponent(next)}`}
+            className="font-medium text-primary"
+          >
+            Sign in
+          </Link>
         </p>
-      )}
-
-      <Button type="submit" disabled={submitting} className="w-full gap-2">
-        {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-        {submitting ? "Creating account…" : "Create account"}
-      </Button>
-
-      <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link
-          href={next === "/app" ? "/login" : `/login?next=${encodeURIComponent(next)}`}
-          className="font-medium text-primary"
-        >
-          Sign in
-        </Link>
-      </p>
-    </form>
+      </form>
+    </div>
   );
 }
 
