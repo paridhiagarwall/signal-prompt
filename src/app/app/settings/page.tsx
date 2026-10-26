@@ -39,6 +39,23 @@ import {
 } from "@/components/ui/alert-dialog";
 import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
 
+const BYOK_PROVIDER_LABELS: Record<ByokProviderId, string> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  google: "Google",
+  openrouter: "OpenRouter",
+  groq: "Groq",
+  ollama: "Ollama Cloud",
+  mistral: "Mistral",
+  deepseek: "DeepSeek",
+  xai: "xAI",
+};
+
+/** Providers with a real no-credit-card free tier as of 2026-10 — shown as a
+ * hint in the picker since "is anything free" is the single most common
+ * question about bringing your own key. */
+const BYOK_FREE_TIER: Partial<Record<ByokProviderId, true>> = { google: true, groq: true };
+
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { user, loading: authLoading, configured } = useAuth();
@@ -319,7 +336,7 @@ export default function SettingsPage() {
               {byokStatus?.provider && (
                 <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-stone/50 px-3 py-2">
                   <p className="text-sm text-foreground">
-                    Using your {byokStatus.provider === "anthropic" ? "Anthropic" : "Ollama"} key,
+                    Using your {BYOK_PROVIDER_LABELS[byokStatus.provider]} key,
                     ending in <span className="font-mono">{byokStatus.last4}</span>
                   </p>
                   <Button
@@ -346,9 +363,21 @@ export default function SettingsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="anthropic">Anthropic</SelectItem>
+                    <SelectItem value="openai">OpenAI</SelectItem>
+                    <SelectItem value="google">Google — free tier available</SelectItem>
+                    <SelectItem value="groq">Groq — free tier available</SelectItem>
+                    <SelectItem value="openrouter">OpenRouter</SelectItem>
                     <SelectItem value="ollama">Ollama Cloud</SelectItem>
+                    <SelectItem value="mistral">Mistral</SelectItem>
+                    <SelectItem value="deepseek">DeepSeek</SelectItem>
+                    <SelectItem value="xai">xAI</SelectItem>
                   </SelectContent>
                 </Select>
+                {BYOK_FREE_TIER[byokProvider] && (
+                  <p className="text-xs text-muted-foreground">
+                    {BYOK_PROVIDER_LABELS[byokProvider]} offers a free API key with no credit card required.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -360,7 +389,7 @@ export default function SettingsPage() {
                     id="byok-key"
                     type="password"
                     autoComplete="off"
-                    placeholder="sk-… or your Ollama key"
+                    placeholder="Paste your API key"
                     value={byokKeyInput}
                     onChange={(e) => setByokKeyInput(e.target.value)}
                   />
