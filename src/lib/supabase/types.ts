@@ -108,9 +108,6 @@ export interface Database {
           default_category: string;
           default_detail: string;
           theme: string;
-          provider_id: string | null;
-          provider_api_key_ciphertext: string | null;
-          provider_api_key_last4: string | null;
           updated_at: string;
         };
         Insert: {
@@ -119,12 +116,27 @@ export interface Database {
           default_category?: string;
           default_detail?: string;
           theme?: string;
-          provider_id?: string | null;
-          provider_api_key_ciphertext?: string | null;
-          provider_api_key_last4?: string | null;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["user_preferences"]["Insert"]>;
+        Relationships: [];
+      };
+      user_provider_keys: {
+        Row: {
+          user_id: string;
+          provider_id: string;
+          key_ciphertext: string;
+          key_last4: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          provider_id: string;
+          key_ciphertext: string;
+          key_last4: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["user_provider_keys"]["Insert"]>;
         Relationships: [];
       };
       teams: {

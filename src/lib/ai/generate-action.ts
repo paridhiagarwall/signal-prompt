@@ -27,7 +27,7 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
   // real provider is actually in play (shared key or the user's own BYOK key)
   // before touching the limiter, so demo-mode users can never be told "the AI
   // provider's rate limit was hit" when no AI provider was ever involved.
-  const override = isSupabaseConfigured() ? await resolveByokOverride() : null;
+  const override = isSupabaseConfigured() ? await resolveByokOverride(options.config.targetModel) : null;
   if (!override && !isProviderConfigured()) {
     return { ok: false, kind: "not_configured", message: "No AI provider is configured." };
   }
