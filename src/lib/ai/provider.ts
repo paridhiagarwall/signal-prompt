@@ -275,6 +275,26 @@ export function isProviderConfigured(): boolean {
   return Boolean(process.env.OLLAMA_API_KEY || process.env.ANTHROPIC_API_KEY);
 }
 
+/** Target-model provider ids (prompt-engine/providers.ts's ProviderId — what a
+ * user is writing a prompt FOR, e.g. "mistralai") and execution-provider ids
+ * (AiProviderId above — who SignalPrompt itself CALLS to generate) are two
+ * different id spaces with only partial overlap. Meta, Alibaba (Qwen), Amazon,
+ * and Microsoft have no single-API-key BYOK option here (see this file's
+ * header comment) and map to null — generation falls back to the shared
+ * provider for those rather than guessing a mismatched key. */
+const TARGET_TO_EXECUTION_PROVIDER: Record<string, AiProviderId | undefined> = {
+  openai: "openai",
+  anthropic: "anthropic",
+  google: "google",
+  mistralai: "mistral",
+  deepseek: "deepseek",
+  "x-ai": "xai",
+};
+
+export function executionProviderForTargetProvider(targetProviderId: string): AiProviderId | null {
+  return TARGET_TO_EXECUTION_PROVIDER[targetProviderId] ?? null;
+}
+
 export interface ProviderOverride {
   provider: AiProviderId;
   apiKey: string;

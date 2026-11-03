@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getConfiguredProvider, type AiProviderId } from "./provider";
+import { executionProviderForTargetProvider, getConfiguredProvider, type AiProviderId } from "./provider";
 
 const BYOK_PROVIDERS: { id: AiProviderId; model: string }[] = [
   { id: "anthropic", model: "claude-sonnet-5-5" },
@@ -39,5 +39,29 @@ describe("getConfiguredProvider without an override", () => {
   it("returns null when no shared env-var key and no override are present", () => {
     expect(getConfiguredProvider(null)).toBeNull();
     expect(getConfiguredProvider(undefined)).toBeNull();
+  });
+});
+
+describe("executionProviderForTargetProvider", () => {
+  it.each([
+    ["openai", "openai"],
+    ["anthropic", "anthropic"],
+    ["google", "google"],
+    ["mistralai", "mistral"],
+    ["deepseek", "deepseek"],
+    ["x-ai", "xai"],
+  ] as const)("maps target-model provider %s to execution provider %s", (targetProviderId, executionProviderId) => {
+    expect(executionProviderForTargetProvider(targetProviderId)).toBe(executionProviderId);
+  });
+
+  it.each(["meta", "qwen", "amazon", "microsoft"])(
+    "has no BYOK execution provider for target-model provider %s",
+    (targetProviderId) => {
+      expect(executionProviderForTargetProvider(targetProviderId)).toBeNull();
+    }
+  );
+
+  it("returns null for an unrecognized provider id", () => {
+    expect(executionProviderForTargetProvider("not-a-real-provider")).toBeNull();
   });
 });

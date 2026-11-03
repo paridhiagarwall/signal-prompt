@@ -51,9 +51,23 @@ const BYOK_PROVIDER_LABELS: Record<ByokProviderId, string> = {
   xai: "xAI",
 };
 
+/** Fixed display order for the per-provider key list — same order the old
+ * single-provider picker used. */
+const BYOK_PROVIDER_ORDER: ByokProviderId[] = [
+  "anthropic",
+  "openai",
+  "google",
+  "groq",
+  "openrouter",
+  "ollama",
+  "mistral",
+  "deepseek",
+  "xai",
+];
+
 /** Providers with a real no-credit-card free tier as of 2026-10 — shown as a
- * hint in the picker since "is anything free" is the single most common
- * question about bringing your own key. */
+ * hint since "is anything free" is the single most common question about
+ * bringing your own key. */
 const BYOK_FREE_TIER: Partial<Record<ByokProviderId, true>> = { google: true, groq: true };
 
 export default function SettingsPage() {
@@ -65,9 +79,9 @@ export default function SettingsPage() {
   const [providerConfigured, setProviderConfigured] = useState<boolean | null>(null);
   const [byokStatus, setByokStatus] = useState<ByokStatus | null>(null);
   const [byokLoading, setByokLoading] = useState(false);
-  const [byokProvider, setByokProvider] = useState<ByokProviderId>("anthropic");
+  const [editingProvider, setEditingProvider] = useState<ByokProviderId | null>(null);
   const [byokKeyInput, setByokKeyInput] = useState("");
-  const [byokSaving, setByokSaving] = useState(false);
+  const [savingProvider, setSavingProvider] = useState<ByokProviderId | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -108,10 +122,7 @@ export default function SettingsPage() {
     setByokLoading(true);
     getByokStatus().then(({ data }) => {
       if (cancelled) return;
-      if (data) {
-        setByokStatus(data);
-        if (data.provider) setByokProvider(data.provider);
-      }
+      if (data) setByokStatus(data);
       setByokLoading(false);
     });
     return () => {
@@ -119,29 +130,34 @@ export default function SettingsPage() {
     };
   }, [user, authLoading]);
 
-  async function handleSaveByokKey() {
-    setByokSaving(true);
-    const { data, error } = await saveByokKey(byokProvider, byokKeyInput);
-    setByokSaving(false);
+  async function handleSaveByokKey(provider: ByokProviderId) {
+    setSavingProvider(provider);
+    const { data, error } = await saveByokKey(provider, byokKeyInput);
+    setSavingProvider(null);
     if (error) {
       toast.error(error);
       return;
     }
-    setByokStatus(data);
+    if (data) {
+      setByokStatus((prev) => ({
+        keys: [...(prev?.keys.filter((k) => k.provider !== provider) ?? []), data],
+      }));
+    }
     setByokKeyInput("");
-    toast.success("Your API key is saved.");
+    setEditingProvider(null);
+    toast.success(`Your ${BYOK_PROVIDER_LABELS[provider]} key is saved.`);
   }
 
-  async function handleRemoveByokKey() {
-    setByokSaving(true);
-    const { data, error } = await removeByokKey();
-    setByokSaving(false);
+  async function handleRemoveByokKey(provider: ByokProviderId) {
+    setSavingProvider(provider);
+    const { error } = await removeByokKey(provider);
+    setSavingProvider(null);
     if (error) {
       toast.error(error);
       return;
     }
-    setByokStatus(data);
-    toast.success("Your API key was removed.");
+    setByokStatus((prev) => ({ keys: prev?.keys.filter((k) => k.provider !== provider) ?? [] }));
+    toast.success(`Your ${BYOK_PROVIDER_LABELS[provider]} key was removed.`);
   }
 
   async function update(patch: Partial<AppSettings>) {
@@ -332,77 +348,95 @@ export default function SettingsPage() {
               <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking…
             </p>
           ) : (
-            <>
-              {byokStatus?.provider && (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-stone/50 px-3 py-2">
-                  <p className="text-sm text-foreground">
-                    Using your {BYOK_PROVIDER_LABELS[byokStatus.provider]} key,
-                    ending in <span className="font-mono">{byokStatus.last4}</span>
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={byokSaving}
-                    onClick={handleRemoveByokKey}
-                    className="shrink-0 gap-1.5 text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Remove
-                  </Button>
-                </div>
-              )}
+            <p className="text-xs text-muted-foreground">
+              A generation uses whichever of these matches the target model you picked for
+              it — e.g. picking a Mistral target model uses your Mistral key below, not
+              whichever provider you saved last. No matching key saved falls back to
+              SignalPrompt&apos;s shared provider.
+            </p>
+          )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="byok-provider">Provider</Label>
-                <Select
-                  value={byokProvider}
-                  onValueChange={(v) => setByokProvider(v as ByokProviderId)}
-                >
-                  <SelectTrigger id="byok-provider" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="anthropic">Anthropic</SelectItem>
-                    <SelectItem value="openai">OpenAI</SelectItem>
-                    <SelectItem value="google">Google — free tier available</SelectItem>
-                    <SelectItem value="groq">Groq — free tier available</SelectItem>
-                    <SelectItem value="openrouter">OpenRouter</SelectItem>
-                    <SelectItem value="ollama">Ollama Cloud</SelectItem>
-                    <SelectItem value="mistral">Mistral</SelectItem>
-                    <SelectItem value="deepseek">DeepSeek</SelectItem>
-                    <SelectItem value="xai">xAI</SelectItem>
-                  </SelectContent>
-                </Select>
-                {BYOK_FREE_TIER[byokProvider] && (
-                  <p className="text-xs text-muted-foreground">
-                    {BYOK_PROVIDER_LABELS[byokProvider]} offers a free API key with no credit card required.
-                  </p>
-                )}
-              </div>
+          {!byokLoading && (
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {BYOK_PROVIDER_ORDER.map((provider) => {
+                const entry = byokStatus?.keys.find((k) => k.provider === provider);
+                const isEditing = editingProvider === provider;
+                const isSaving = savingProvider === provider;
 
-              <div className="space-y-1.5">
-                <Label htmlFor="byok-key">
-                  {byokStatus?.provider ? "Replace API key" : "API key"}
-                </Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="byok-key"
-                    type="password"
-                    autoComplete="off"
-                    placeholder="Paste your API key"
-                    value={byokKeyInput}
-                    onChange={(e) => setByokKeyInput(e.target.value)}
-                  />
-                  <Button
-                    onClick={handleSaveByokKey}
-                    disabled={byokSaving || byokKeyInput.trim().length === 0}
-                    className="shrink-0"
-                  >
-                    {byokSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
-                  </Button>
-                </div>
-              </div>
-            </>
+                return (
+                  <div key={provider} className="px-3 py-2.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-sm text-foreground">{BYOK_PROVIDER_LABELS[provider]}</p>
+                        {entry ? (
+                          <p className="text-xs text-muted-foreground">
+                            Key ending in <span className="font-mono">{entry.last4}</span>
+                          </p>
+                        ) : (
+                          BYOK_FREE_TIER[provider] && (
+                            <p className="text-xs text-muted-foreground">Free tier available, no card required.</p>
+                          )
+                        )}
+                      </div>
+                      <div className="flex shrink-0 gap-1.5">
+                        {entry && !isEditing && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={isSaving}
+                            onClick={() => handleRemoveByokKey(provider)}
+                            className="gap-1.5 text-destructive hover:text-destructive"
+                          >
+                            {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                            Remove
+                          </Button>
+                        )}
+                        {!isEditing && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingProvider(provider);
+                              setByokKeyInput("");
+                            }}
+                          >
+                            {entry ? "Replace" : "Add key"}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {isEditing && (
+                      <div className="mt-2 flex gap-2">
+                        <Input
+                          type="password"
+                          autoComplete="off"
+                          autoFocus
+                          placeholder={`Paste your ${BYOK_PROVIDER_LABELS[provider]} API key`}
+                          value={byokKeyInput}
+                          onChange={(e) => setByokKeyInput(e.target.value)}
+                        />
+                        <Button
+                          onClick={() => handleSaveByokKey(provider)}
+                          disabled={isSaving || byokKeyInput.trim().length === 0}
+                          className="shrink-0"
+                        >
+                          {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Save"}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          disabled={isSaving}
+                          onClick={() => setEditingProvider(null)}
+                          className="shrink-0"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
       )}
