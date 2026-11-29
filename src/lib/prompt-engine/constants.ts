@@ -22,6 +22,35 @@ export const PROMPT_CATEGORY_LABELS: Record<PromptCategory, string> = {
   general: "General-purpose prompt",
 };
 
+export const PROMPT_CATEGORY_GROUPS: { label: string; categories: PromptCategory[] }[] = [
+  {
+    label: "Build & ship",
+    categories: [
+      "website-development",
+      "application-development",
+      "ui-ux-design",
+      "debugging-testing",
+      "automation-workflows",
+    ],
+  },
+  {
+    label: "Plan & docs",
+    categories: ["prd", "user-stories", "research-analysis"],
+  },
+  {
+    label: "Content",
+    categories: ["marketing-content", "writing-assistant"],
+  },
+  {
+    label: "AI agents",
+    categories: ["chatbot", "voicebot", "code-assistant"],
+  },
+  {
+    label: "Other",
+    categories: ["other", "general"],
+  },
+];
+
 export const DETAIL_LEVEL_LABELS: Record<DetailLevel, string> = {
   concise: "Concise",
   standard: "Standard",
