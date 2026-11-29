@@ -11,7 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -39,7 +41,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  PROMPT_CATEGORIES,
+  PROMPT_CATEGORY_GROUPS,
   PROMPT_CATEGORY_LABELS,
   formatTargetModelShort,
   type GeneratedPrompt,
@@ -534,10 +536,15 @@ export default function HistoryPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All categories</SelectItem>
-                {PROMPT_CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {PROMPT_CATEGORY_LABELS[c]}
-                  </SelectItem>
+                {PROMPT_CATEGORY_GROUPS.map((group) => (
+                  <SelectGroup key={group.label}>
+                    <SelectLabel>{group.label}</SelectLabel>
+                    {group.categories.map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {PROMPT_CATEGORY_LABELS[c]}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 ))}
               </SelectContent>
             </Select>

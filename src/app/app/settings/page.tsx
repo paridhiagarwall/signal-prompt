@@ -11,14 +11,16 @@ import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import {
   DETAIL_LEVELS,
   DETAIL_LEVEL_LABELS,
-  PROMPT_CATEGORIES,
+  PROMPT_CATEGORY_GROUPS,
   PROMPT_CATEGORY_LABELS,
 } from "@/lib/prompt-engine";
 import { DEFAULT_SETTINGS, type AppSettings } from "@/lib/storage/settings";
@@ -464,10 +466,15 @@ export default function SettingsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PROMPT_CATEGORIES.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {PROMPT_CATEGORY_LABELS[c]}
-                </SelectItem>
+              {PROMPT_CATEGORY_GROUPS.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.categories.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {PROMPT_CATEGORY_LABELS[c]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>

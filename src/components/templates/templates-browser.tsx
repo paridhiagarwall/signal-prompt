@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { TEMPLATES } from "@/lib/templates";
-import { PROMPT_CATEGORIES, PROMPT_CATEGORY_LABELS, PROVIDER_LABELS, type PromptCategory } from "@/lib/prompt-engine";
+import { PROMPT_CATEGORY_GROUPS, PROMPT_CATEGORY_LABELS, PROVIDER_LABELS, type PromptCategory } from "@/lib/prompt-engine";
 
 /** Shared by the public marketing page (/templates) and the signed-in
  * workspace page (/app/templates) — only the "Use template" destination
@@ -50,10 +52,15 @@ export function TemplatesBrowser({ getTemplateHref }: { getTemplateHref: (templa
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All categories</SelectItem>
-            {PROMPT_CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c}>
-                {PROMPT_CATEGORY_LABELS[c]}
-              </SelectItem>
+            {PROMPT_CATEGORY_GROUPS.map((group) => (
+              <SelectGroup key={group.label}>
+                <SelectLabel>{group.label}</SelectLabel>
+                {group.categories.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {PROMPT_CATEGORY_LABELS[c]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
             ))}
           </SelectContent>
         </Select>

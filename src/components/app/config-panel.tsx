@@ -9,7 +9,9 @@ import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -17,7 +19,7 @@ import {
   DETAIL_LEVELS,
   DETAIL_LEVEL_DESCRIPTIONS,
   DETAIL_LEVEL_LABELS,
-  PROMPT_CATEGORIES,
+  PROMPT_CATEGORY_GROUPS,
   PROMPT_CATEGORY_LABELS,
   getAdaptation,
 } from "@/lib/prompt-engine";
@@ -54,10 +56,15 @@ export function ConfigPanel() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PROMPT_CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {PROMPT_CATEGORY_LABELS[category]}
-                </SelectItem>
+              {PROMPT_CATEGORY_GROUPS.map((group) => (
+                <SelectGroup key={group.label}>
+                  <SelectLabel>{group.label}</SelectLabel>
+                  {group.categories.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {PROMPT_CATEGORY_LABELS[category]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               ))}
             </SelectContent>
           </Select>
