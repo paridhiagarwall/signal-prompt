@@ -14,6 +14,11 @@ export const PROMPT_CATEGORY_LABELS: Record<PromptCategory, string> = {
   "marketing-content": "Marketing & content",
   "automation-workflows": "Automation workflows",
   "debugging-testing": "Debugging & testing",
+  chatbot: "Chatbot",
+  voicebot: "Voicebot",
+  "writing-assistant": "Writing assistant",
+  "code-assistant": "Code assistant",
+  other: "Other",
   general: "General-purpose prompt",
 };
 

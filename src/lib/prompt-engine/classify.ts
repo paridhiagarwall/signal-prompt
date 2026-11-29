@@ -10,6 +10,11 @@ const CATEGORY_KEYWORDS: Record<PromptCategory, string[]> = {
   "marketing-content": ["marketing", "copy", "campaign", "social post", "newsletter", "ad copy", "blog"],
   "automation-workflows": ["automate", "workflow", "pipeline", "cron", "integration", "trigger"],
   "debugging-testing": ["bug", "error", "fails", "test", "debug", "broken", "stack trace", "crash"],
+  chatbot: ["chatbot", "chat bot", "conversational agent", "support bot", "messaging bot"],
+  voicebot: ["voicebot", "voice bot", "ivr", "voice assistant", "speech agent", "call flow"],
+  "writing-assistant": ["write a", "essay", "article", "rewrite", "proofread", "draft a letter"],
+  "code-assistant": ["code review", "refactor", "write code", "function", "algorithm", "snippet"],
+  other: [],
   general: [],
 };
 

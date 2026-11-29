@@ -16,6 +16,11 @@ export const PROMPT_CATEGORIES = [
   "marketing-content",
   "automation-workflows",
   "debugging-testing",
+  "chatbot",
+  "voicebot",
+  "writing-assistant",
+  "code-assistant",
+  "other",
   "general",
 ] as const;
 export type PromptCategory = (typeof PROMPT_CATEGORIES)[number];

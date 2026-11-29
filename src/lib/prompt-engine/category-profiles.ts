@@ -95,6 +95,56 @@ export const CATEGORY_PROFILES: Record<PromptCategory, CategoryProfile> = {
     defaultAcceptanceCriteria: true,
     defaultImplementationPlan: false,
   },
+  chatbot: {
+    role: "a conversational AI / chatbot designer",
+    instructionsLabel: "Conversation design",
+    instructionsHint:
+      "persona, conversation flow, supported intents, and fallback/escalation handling",
+    deliverablesHint:
+      "a chatbot system prompt with persona, sample dialogue, and escalation rules",
+    defaultEdgeCases: true,
+    defaultAcceptanceCriteria: false,
+    defaultImplementationPlan: false,
+  },
+  voicebot: {
+    role: "a voice AI / IVR designer",
+    instructionsLabel: "Voice interaction design",
+    instructionsHint:
+      "turn-taking, barge-in handling, prompts phrased for speech, and fallback/escalation paths",
+    deliverablesHint:
+      "a voicebot script with spoken prompts, recognition notes, and error recovery",
+    defaultEdgeCases: true,
+    defaultAcceptanceCriteria: false,
+    defaultImplementationPlan: false,
+  },
+  "writing-assistant": {
+    role: "a professional writing assistant",
+    instructionsLabel: "Writing direction",
+    instructionsHint: "voice, structure, length, and the specific writing task",
+    deliverablesHint: "polished written content ready to use",
+    defaultEdgeCases: false,
+    defaultAcceptanceCriteria: false,
+    defaultImplementationPlan: false,
+  },
+  "code-assistant": {
+    role: "a pair-programming code assistant",
+    instructionsLabel: "Coding instructions",
+    instructionsHint:
+      "language/framework, constraints, and how output should be reviewed or tested",
+    deliverablesHint: "working code with a brief explanation",
+    defaultEdgeCases: true,
+    defaultAcceptanceCriteria: true,
+    defaultImplementationPlan: false,
+  },
+  other: {
+    role: "a capable, detail-oriented assistant",
+    instructionsLabel: "Instructions",
+    instructionsHint: "the steps to take and how to approach the task",
+    deliverablesHint: "a complete response that satisfies the objective",
+    defaultEdgeCases: false,
+    defaultAcceptanceCriteria: false,
+    defaultImplementationPlan: false,
+  },
   general: {
     role: "a capable, detail-oriented assistant",
     instructionsLabel: "Instructions",
