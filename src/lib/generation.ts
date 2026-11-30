@@ -8,6 +8,7 @@
  */
 import { generatePromptDemo, type GeneratedPrompt, type InputSource, type PromptConfig } from "@/lib/prompt-engine";
 import { generateWithProviderAction } from "@/lib/ai/generate-action";
+import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
 
 export interface GenerationNotice {
   type: "error" | "info";
@@ -33,7 +34,7 @@ const USER_FACING_MESSAGE: Record<string, string> = {
   network: "Couldn't reach the AI provider.",
   invalid_response: "The AI provider returned something unusable.",
   unknown: "AI generation failed unexpectedly.",
-  trial_expired: "Your free trial has ended — upgrade to keep generating with AI.",
+  trial_expired: TRIAL_ENDED_MESSAGE,
   quota_exceeded: "You've used all of this period's AI generations on your plan.",
 };
 

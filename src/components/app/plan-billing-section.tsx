@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PAID_PLAN_IDS, PLANS, TRIAL_DAYS, rupeesToPaise, type PaidPlanId } from "@/lib/plans";
+import { PAID_PLAN_IDS, PLANS, TRIAL_DAYS, TRIAL_ENDED_MESSAGE, rupeesToPaise, type PaidPlanId } from "@/lib/plans";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
 import type { PlanStatusResult } from "@/app/api/plan/status/route";
 
@@ -33,7 +33,7 @@ export function PlanBillingSection() {
         <p className="mt-1 text-xs text-muted-foreground">
           {status
             ? status.trialExpired
-              ? "Your free trial has ended — pick a plan to keep generating with AI."
+              ? TRIAL_ENDED_MESSAGE
               : `Current plan: ${status.planName}. ${status.used} / ${status.limit} generations used this ${status.limitPeriod === "day" ? "day" : "period"}${status.planId === "free" && status.trialDaysLeft != null ? ` — ${status.trialDaysLeft} day${status.trialDaysLeft === 1 ? "" : "s"} left in your trial` : ""}.`
             : "Loading…"}
         </p>
