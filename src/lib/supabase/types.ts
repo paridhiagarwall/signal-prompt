@@ -139,6 +139,34 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["user_provider_keys"]["Insert"]>;
         Relationships: [];
       };
+      payments: {
+        Row: {
+          id: string;
+          user_id: string;
+          razorpay_order_id: string;
+          razorpay_payment_id: string | null;
+          amount: number;
+          currency: string;
+          receipt: string;
+          status: string;
+          created_at: string;
+          verified_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          razorpay_order_id: string;
+          razorpay_payment_id?: string | null;
+          amount: number;
+          currency?: string;
+          receipt: string;
+          status?: string;
+          created_at?: string;
+          verified_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["payments"]["Insert"]>;
+        Relationships: [];
+      };
       teams: {
         Row: {
           id: string;
