@@ -15,13 +15,32 @@ export async function POST(request: Request): Promise<NextResponse<AuthResult>> 
   } catch {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
-  const { email, password } = (body ?? {}) as Record<string, unknown>;
+  const { email, password, next } = (body ?? {}) as Record<string, unknown>;
   if (typeof email !== "string" || typeof password !== "string") {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
+  // Only an internal path is a safe redirect target — same rule the client
+  // applies to its own `next`, re-checked here since this one ends up in a
+  // link Supabase emails out, not just a client-side navigation.
+  const safeNext = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { origin } = new URL(request.url);
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      // Without this, Supabase's confirmation link redirects straight to the
+      // bare site instead of through /auth/callback — which is the only
+      // place that sets SESSION_COOKIE for this path, same as it already
+      // does for OAuth/magic links (see that route's comment). Without it, a
+      // just-confirmed user's very first /app visit gets treated as an
+      // already-expired session and bounced to /login. Detours through
+      // /app/welcome first, same plan-choice screen the immediate-session
+      // signup path already shows.
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(`/app/welcome?next=${encodeURIComponent(safeNext)}`)}`,
+    },
+  });
   if (error) return NextResponse.json({ error: error.message });
 
   // When email confirmation is required, Supabase returns a user with no active session.
