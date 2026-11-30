@@ -8,6 +8,7 @@ import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound, Lock, Triang
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -286,9 +287,8 @@ export default function SettingsPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="new-password">New password</Label>
-                    <Input
+                    <PasswordInput
                       id="new-password"
-                      type="password"
                       autoComplete="new-password"
                       minLength={8}
                       value={newPassword}
@@ -297,9 +297,8 @@ export default function SettingsPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="confirm-password">Confirm password</Label>
-                    <Input
+                    <PasswordInput
                       id="confirm-password"
-                      type="password"
                       autoComplete="new-password"
                       minLength={8}
                       value={confirmPassword}
@@ -413,14 +412,15 @@ export default function SettingsPage() {
 
                     {isEditing && (
                       <div className="mt-2 flex gap-2">
-                        <Input
-                          type="password"
-                          autoComplete="off"
-                          autoFocus
-                          placeholder={`Paste your ${BYOK_PROVIDER_LABELS[provider]} API key`}
-                          value={byokKeyInput}
-                          onChange={(e) => setByokKeyInput(e.target.value)}
-                        />
+                        <div className="flex-1">
+                          <PasswordInput
+                            autoComplete="off"
+                            autoFocus
+                            placeholder={`Paste your ${BYOK_PROVIDER_LABELS[provider]} API key`}
+                            value={byokKeyInput}
+                            onChange={(e) => setByokKeyInput(e.target.value)}
+                          />
+                        </div>
                         <Button
                           onClick={() => handleSaveByokKey(provider)}
                           disabled={isSaving || byokKeyInput.trim().length === 0}
