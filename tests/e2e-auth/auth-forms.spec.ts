@@ -289,17 +289,22 @@ test.describe("sign-up — success paths, network failure, and loading state", (
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test("success with an immediate session (no confirmation required) tries /app, which then requires a real session", async ({
+  test("success with an immediate session (no confirmation required) detours through the plan-choice screen, which then requires a real session", async ({
     page,
   }) => {
-    // See the sign-in describe block above for why /login?next= — not /app —
-    // is the correct landing URL given a mocked (non-real-session) response.
+    // Sign-up (unlike sign-in) goes through /app/welcome first so a brand-new
+    // user can pick a plan before landing on their real destination — see
+    // welcomeDetour() in sign-up-form.tsx. /app/welcome is itself under the
+    // protected /app/* prefix, so with no real session (this test only mocks
+    // the sign-up API response) the proxy bounces it to /login, same as the
+    // sign-in describe block above, just with /app/welcome?next=/app as the
+    // encoded destination instead of /app directly.
     await mockAuthResponse(page, SIGNUP_ENDPOINT, { error: null, needsEmailConfirmation: false });
     await page.goto("/signup");
     await page.getByLabel("Email").fill("user@example.com");
     await page.getByLabel("Password").fill("a-valid-length-password");
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/login\?next=%2Fapp$/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fwelcome%3Fnext%3D%252Fapp$/, { timeout: 10_000 });
   });
 
   test("a network failure shows a generic error rather than crashing or hanging", async ({ page }) => {
