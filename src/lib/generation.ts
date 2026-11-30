@@ -14,10 +14,17 @@ export interface GenerationNotice {
   message: string;
 }
 
-export interface GenerationRunResult {
-  result: GeneratedPrompt;
-  notice: GenerationNotice | null;
+export interface BlockedState {
+  reason: "trial_expired" | "quota_exceeded";
+  message: string;
 }
+
+/** Either a result (real or demo-mode) was produced, or the plan's limit was
+ * hit and nothing was generated at all — demo mode is a free fallback for
+ * provider failures, not a way around a limit meant to actually ration cost. */
+export type GenerationRunResult =
+  | { blocked: false; result: GeneratedPrompt; notice: GenerationNotice | null }
+  | ({ blocked: true } & BlockedState);
 
 const USER_FACING_MESSAGE: Record<string, string> = {
   auth: "The AI provider rejected its credentials.",
@@ -46,18 +53,23 @@ export async function generatePrompt(options: GenerateOptions): Promise<Generati
       : costUsd != null
         ? `Generated using the shared key — cost: $${costUsd.toFixed(4)}.`
         : "Generated using the shared key.";
-    return { result: outcome.prompt, notice: { type: "info", message } };
+    return { blocked: false, result: outcome.prompt, notice: { type: "info", message } };
+  }
+
+  if (outcome.kind === "trial_expired" || outcome.kind === "quota_exceeded") {
+    return { blocked: true, reason: outcome.kind, message: USER_FACING_MESSAGE[outcome.kind] };
   }
 
   const fallback = generatePromptDemo(options);
 
   if (outcome.kind === "not_configured") {
     // Expected default state, not a failure — the "Demo mode" badge already says so.
-    return { result: fallback, notice: null };
+    return { blocked: false, result: fallback, notice: null };
   }
 
   const reason = USER_FACING_MESSAGE[outcome.kind] ?? USER_FACING_MESSAGE.unknown;
   return {
+    blocked: false,
     result: fallback,
     notice: { type: "error", message: `${reason} Showing a demo-mode prompt instead.` },
   };

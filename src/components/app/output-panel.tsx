@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import {
   Copy,
@@ -44,6 +45,7 @@ function downloadFile(filename: string, content: string, mime: string) {
 
 export function OutputPanel() {
   const result = useWorkspaceStore((s) => s.result);
+  const blocked = useWorkspaceStore((s) => s.blocked);
   const generate = useWorkspaceStore((s) => s.generate);
   const isGenerating = useWorkspaceStore((s) => s.isGenerating);
   const updateConfig = useWorkspaceStore((s) => s.updateConfig);
@@ -71,6 +73,22 @@ export function OutputPanel() {
   }, [result?.id, user]);
 
   if (!result) {
+    if (blocked) {
+      return (
+        <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-destructive/40 bg-destructive/5 px-6 py-16 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
+            <AlertTriangle className="h-5 w-5" strokeWidth={1.5} />
+          </span>
+          <p className="text-sm font-medium text-foreground">
+            {blocked.reason === "trial_expired" ? "Your free trial has ended" : "Plan limit reached"}
+          </p>
+          <p className="max-w-xs text-sm text-muted-foreground">{blocked.message}</p>
+          <Button asChild size="sm" className="mt-1">
+            <Link href="/app/settings#plan">Upgrade plan</Link>
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="flex h-full min-h-[420px] flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-card/50 px-6 py-16 text-center">
         <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent text-accent-foreground">
@@ -110,148 +128,161 @@ export function OutputPanel() {
   }
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 sm:p-6">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-        <ProviderModelPicker
-          value={result.targetModel}
-          onChange={changeTargetModel}
-          disabled={isGenerating}
-          compact
-        />
-        <Badge variant="outline">{PROMPT_CATEGORY_LABELS[result.category]}</Badge>
-        {result.mode === "configured" ? (
-          <Badge className="bg-teal/15 text-teal-text hover:bg-teal/15">AI-generated</Badge>
-        ) : (
-          <Badge className="bg-accent text-accent-foreground hover:bg-accent">
-            Demo mode — generated locally
-          </Badge>
-        )}
-        {result.sourceRefs.length > 0 && (
-          <span className="text-xs text-muted-foreground">
-            {result.sourceRefs.length} source{result.sourceRefs.length === 1 ? "" : "s"} used
+    <div className="flex h-full flex-col gap-3">
+      {blocked && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/40 bg-destructive/5 px-4 py-2.5 text-sm">
+          <span className="flex items-center gap-2 text-foreground">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+            {blocked.message} Showing the prompt from your last successful generation instead.
           </span>
-        )}
-      </div>
-
-      {result.warnings.length > 0 && (
-        <div className="mt-4 flex items-start gap-2 rounded-lg border border-chart-3/40 bg-chart-3/10 px-3 py-2.5 text-xs text-foreground">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-chart-3" />
-          <ul className="space-y-1">
-            {result.warnings.map((w, i) => (
-              <li key={i}>{w}</li>
-            ))}
-          </ul>
+          <Button asChild size="sm" variant="outline" className="shrink-0">
+            <Link href="/app/settings#plan">Upgrade</Link>
+          </Button>
         </div>
       )}
+      <div className="flex h-full flex-col rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
+          <ProviderModelPicker
+            value={result.targetModel}
+            onChange={changeTargetModel}
+            disabled={isGenerating}
+            compact
+          />
+          <Badge variant="outline">{PROMPT_CATEGORY_LABELS[result.category]}</Badge>
+          {result.mode === "configured" ? (
+            <Badge className="bg-teal/15 text-teal-text hover:bg-teal/15">AI-generated</Badge>
+          ) : (
+            <Badge className="bg-accent text-accent-foreground hover:bg-accent">
+              Demo mode — generated locally
+            </Badge>
+          )}
+          {result.sourceRefs.length > 0 && (
+            <span className="text-xs text-muted-foreground">
+              {result.sourceRefs.length} source{result.sourceRefs.length === 1 ? "" : "s"} used
+            </span>
+          )}
+        </div>
 
-      <div className="mt-4 flex-1">
-        <Textarea
-          value={result.markdown}
-          onChange={(e) => updateResultMarkdown(e.target.value)}
-          className="min-h-[420px] font-mono text-[13px] leading-relaxed"
-          aria-label="Generated prompt, editable"
-        />
-      </div>
+        {result.warnings.length > 0 && (
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-chart-3/40 bg-chart-3/10 px-3 py-2.5 text-xs text-foreground">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-chart-3" />
+            <ul className="space-y-1">
+              {result.warnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            navigator.clipboard.writeText(result.markdown);
-            toast.success("Prompt copied.");
-          }}
-          className="gap-1.5"
-        >
-          <Copy className="h-3.5 w-3.5" />
-          Copy
-        </Button>
+        <div className="mt-4 flex-1">
+          <Textarea
+            value={result.markdown}
+            onChange={(e) => updateResultMarkdown(e.target.value)}
+            className="min-h-[420px] font-mono text-[13px] leading-relaxed"
+            aria-label="Generated prompt, editable"
+          />
+        </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5">
-              <Download className="h-3.5 w-3.5" />
-              Export
-              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              navigator.clipboard.writeText(result.markdown);
+              toast.success("Prompt copied.");
+            }}
+            className="gap-1.5"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy
+          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" className="gap-1.5">
+                <Download className="h-3.5 w-3.5" />
+                Export
+                <ChevronDown className="h-3 w-3 text-muted-foreground" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem
+                onClick={() => downloadFile(`${result.title.slice(0, 40)}.md`, result.markdown, "text/markdown")}
+              >
+                Markdown (.md)
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => downloadFile(`${result.title.slice(0, 40)}.txt`, result.markdown, "text/plain")}
+              >
+                Plain text (.txt)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
+            {user ? <Cloud className="h-3.5 w-3.5" /> : <HardDrive className="h-3.5 w-3.5" />}
+            {user ? "Cloud" : "Local only"}
+          </span>
+          <Button
+            size="sm"
+            disabled={saving}
+            onClick={async () => {
+              setSaving(true);
+              const { error } = await savePrompt(user, result);
+              setSaving(false);
+              if (error) {
+                toast.error(`Couldn't save: ${error}`);
+                return;
+              }
+              setSavedSnapshot(result.markdown);
+              // Now safely in the real library — the local unsaved-work
+              // safety net no longer applies.
+              clearDraft();
+              toast.success(user ? "Saved to your account." : "Saved to My prompts.");
+            }}
+            className="gap-1.5"
+          >
+            <Save className="h-3.5 w-3.5" />
+            {saving ? "Saving…" : isSaved ? "Saved" : "Save prompt"}
+          </Button>
+        </div>
+
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Refine</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => generate()} disabled={isGenerating} className="gap-1.5">
+              {isGenerating ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCcw className="h-3.5 w-3.5" />
+              )}
+              Regenerate
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem
-              onClick={() => downloadFile(`${result.title.slice(0, 40)}.md`, result.markdown, "text/markdown")}
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => shiftDetail(-1)}
+              disabled={isGenerating || config.detail === "concise"}
+              className="gap-1.5"
             >
-              Markdown (.md)
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => downloadFile(`${result.title.slice(0, 40)}.txt`, result.markdown, "text/plain")}
+              <Minus className="h-3.5 w-3.5" />
+              Make shorter
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => shiftDetail(1)}
+              disabled={isGenerating || config.detail === "comprehensive"}
+              className="gap-1.5"
             >
-              Plain text (.txt)
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground">
-          {user ? <Cloud className="h-3.5 w-3.5" /> : <HardDrive className="h-3.5 w-3.5" />}
-          {user ? "Cloud" : "Local only"}
-        </span>
-        <Button
-          size="sm"
-          disabled={saving}
-          onClick={async () => {
-            setSaving(true);
-            const { error } = await savePrompt(user, result);
-            setSaving(false);
-            if (error) {
-              toast.error(`Couldn't save: ${error}`);
-              return;
-            }
-            setSavedSnapshot(result.markdown);
-            // Now safely in the real library — the local unsaved-work
-            // safety net no longer applies.
-            clearDraft();
-            toast.success(user ? "Saved to your account." : "Saved to My prompts.");
-          }}
-          className="gap-1.5"
-        >
-          <Save className="h-3.5 w-3.5" />
-          {saving ? "Saving…" : isSaved ? "Saved" : "Save prompt"}
-        </Button>
-      </div>
-
-      <div className="mt-4 border-t border-border pt-4">
-        <p className="mb-2 text-xs font-medium text-muted-foreground">Refine</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => generate()} disabled={isGenerating} className="gap-1.5">
-            {isGenerating ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <RefreshCcw className="h-3.5 w-3.5" />
-            )}
-            Regenerate
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => shiftDetail(-1)}
-            disabled={isGenerating || config.detail === "concise"}
-            className="gap-1.5"
-          >
-            <Minus className="h-3.5 w-3.5" />
-            Make shorter
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => shiftDetail(1)}
-            disabled={isGenerating || config.detail === "comprehensive"}
-            className="gap-1.5"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Make more detailed
-          </Button>
-          <Button size="sm" variant="outline" onClick={improvePrompt} disabled={isGenerating} className="gap-1.5">
-            <Wand2 className="h-3.5 w-3.5" />
-            Improve prompt
-          </Button>
+              <Plus className="h-3.5 w-3.5" />
+              Make more detailed
+            </Button>
+            <Button size="sm" variant="outline" onClick={improvePrompt} disabled={isGenerating} className="gap-1.5">
+              <Wand2 className="h-3.5 w-3.5" />
+              Improve prompt
+            </Button>
+          </div>
         </div>
       </div>
     </div>
