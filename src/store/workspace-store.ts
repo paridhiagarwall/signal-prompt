@@ -29,9 +29,22 @@ const PROJECT_MEMORY_SOURCE_ID = "project-memory";
  * account), so a refresh or an accidental tab close doesn't lose it. One
  * draft at a time, overwritten on every change, cleared once the prompt is
  * actually saved (or the user explicitly starts a new one via `reset()`).
+ *
+ * Scoped by signed-in user id (AuthProvider calls hydrateForUser() once auth
+ * resolves) — a shared browser with two different accounts must never show
+ * one account's draft to the other. Until the owner is known, every read
+ * returns nothing rather than guessing: a brief empty workspace on load
+ * beats leaking the wrong account's notes.
  */
-const DRAFT_STORAGE_KEY = "signalprompt:v1:draft";
+const DRAFT_STORAGE_PREFIX = "signalprompt:v1:draft:";
 const DRAFT_SAVE_DEBOUNCE_MS = 600;
+
+let draftOwnerId: string | null = null;
+let draftOwnerResolved = false;
+
+function draftStorageKey(): string {
+  return `${DRAFT_STORAGE_PREFIX}${draftOwnerId ?? "anon"}`;
+}
 
 interface DraftSnapshot {
   objective: string;
@@ -46,9 +59,9 @@ function isEmptyDraft(d: DraftSnapshot): boolean {
 }
 
 function loadDraft(): DraftSnapshot | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !draftOwnerResolved) return null;
   try {
-    const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+    const raw = window.localStorage.getItem(draftStorageKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<DraftSnapshot>;
     if (typeof parsed !== "object" || parsed === null || typeof parsed.objective !== "string") return null;
@@ -65,9 +78,9 @@ function loadDraft(): DraftSnapshot | null {
 }
 
 function clearDraftStorage() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !draftOwnerResolved) return;
   try {
-    window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+    window.localStorage.removeItem(draftStorageKey());
   } catch {
     // Storage unavailable (private mode, quota, etc.) — nothing to clean up.
   }
@@ -76,7 +89,7 @@ function clearDraftStorage() {
 let draftSaveTimer: ReturnType<typeof setTimeout> | undefined;
 
 function scheduleDraftSave(snapshot: DraftSnapshot) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !draftOwnerResolved) return;
   if (draftSaveTimer) clearTimeout(draftSaveTimer);
   draftSaveTimer = setTimeout(() => {
     draftSaveTimer = undefined;
@@ -85,15 +98,14 @@ function scheduleDraftSave(snapshot: DraftSnapshot) {
       return;
     }
     try {
-      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(snapshot));
+      window.localStorage.setItem(draftStorageKey(), JSON.stringify(snapshot));
     } catch {
       // Storage unavailable — the draft safety-net just doesn't apply this time.
     }
   }, DRAFT_SAVE_DEBOUNCE_MS);
 }
 
-const initialDraft = loadDraft();
-let restorableDraftFlag = initialDraft !== null && !isEmptyDraft(initialDraft);
+let restorableDraftFlag = false;
 
 /** Returns true exactly once per page load, iff a non-empty draft was
  * restored — lets the workspace page show a one-time "draft restored"
@@ -112,7 +124,8 @@ export interface DraftPreview {
 
 /** Reads the current draft straight from storage (not live store state), so
  * a page like My projects can show "you have a draft" without subscribing
- * to the whole workspace store. Returns null when there's no draft to show. */
+ * to the whole workspace store. Returns null when there's no draft to show
+ * (including: the signed-in user isn't known yet). */
 export function peekDraft(): DraftPreview | null {
   const draft = loadDraft();
   if (!draft || isEmptyDraft(draft)) return null;
@@ -139,6 +152,20 @@ interface WorkspaceState {
    * unsaved work again (typing, adding a source, regenerating, editing the
    * output, or starting fresh). */
   loadedFromLibrary: boolean;
+  /** Mirrors draftOwnerId once AuthProvider has resolved who's signed in (or
+   * confirmed no one is) — see hydrateForUser(). */
+  currentUserId: string | null;
+  /** False until hydrateForUser() has run at least once. Consumers that need
+   * to react to "the right draft is now loaded" (e.g. the one-time "draft
+   * restored" toast) should gate on this rather than checking on mount,
+   * since hydration depends on an async auth check that may not have
+   * resolved yet at that point. */
+  draftHydrated: boolean;
+  /** Called by AuthProvider once per auth resolution (initial load, sign-in,
+   * sign-out). Loads that user's own draft — not whatever anonymous or
+   * previous-account draft happened to be in memory — and no-ops if the user
+   * hasn't actually changed. */
+  hydrateForUser: (userId: string | null) => void;
   setObjective: (text: string) => void;
   addSource: (type: InputSourceType, label: string, content: string, file?: { name: string; size: number }) => void;
   removeSource: (id: string) => void;
@@ -162,14 +189,38 @@ interface WorkspaceState {
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
-  objective: initialDraft?.objective ?? "",
-  sources: initialDraft?.sources ?? [],
-  config: initialDraft?.config ?? DEFAULT_PROMPT_CONFIG,
-  result: initialDraft?.result ?? null,
+  // Empty until hydrateForUser() runs (AuthProvider calls it as soon as auth
+  // resolves, app-wide) — the owner isn't known yet, so loadDraft() can't
+  // safely read anything.
+  objective: "",
+  sources: [],
+  config: DEFAULT_PROMPT_CONFIG,
+  result: null,
   isGenerating: false,
   lastNotice: null,
-  selectedProjectId: initialDraft?.selectedProjectId ?? null,
+  selectedProjectId: null,
   loadedFromLibrary: false,
+  currentUserId: null,
+  draftHydrated: false,
+
+  hydrateForUser: (userId) => {
+    if (draftOwnerResolved && draftOwnerId === userId) return;
+    draftOwnerId = userId;
+    draftOwnerResolved = true;
+
+    const draft = loadDraft();
+    restorableDraftFlag = draft !== null && !isEmptyDraft(draft);
+    set({
+      objective: draft?.objective ?? "",
+      sources: draft?.sources ?? [],
+      config: draft?.config ?? defaultConfigFromSettings(),
+      result: draft?.result ?? null,
+      selectedProjectId: draft?.selectedProjectId ?? null,
+      loadedFromLibrary: false,
+      currentUserId: userId,
+      draftHydrated: true,
+    });
+  },
 
   setObjective: (text) => set({ objective: text, loadedFromLibrary: false }),
 

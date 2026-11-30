@@ -57,13 +57,17 @@ export default function HistoryPage() {
   const router = useRouter();
   const loadSavedResult = useWorkspaceStore((s) => s.loadSavedResult);
   const resetWorkspace = useWorkspaceStore((s) => s.reset);
+  const draftHydrated = useWorkspaceStore((s) => s.draftHydrated);
   const [draft, setDraft] = useState<DraftPreview | null>(null);
 
   useEffect(() => {
-    // Client-only read of localStorage — never available at SSR/first-paint time.
+    // Gated on draftHydrated — reading localStorage before the signed-in
+    // user is known would either return nothing (owner unresolved) or, if
+    // read too early, risk another account's draft (see workspace-store.ts).
+    if (!draftHydrated) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDraft(peekDraft());
-  }, []);
+  }, [draftHydrated]);
 
   function discardDraft() {
     resetWorkspace();
