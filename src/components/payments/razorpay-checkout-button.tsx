@@ -44,14 +44,17 @@ declare global {
 export function RazorpayCheckoutButton({
   amount,
   currency = "INR",
+  planId,
   label,
   description,
   onPaid,
   className,
 }: {
-  /** Smallest currency unit — paise for INR. */
+  /** Smallest currency unit — paise for INR. Ignored server-side when planId is set (price is derived from PLANS instead). */
   amount: number;
   currency?: string;
+  /** "pro" | "ultimate" — activates that plan on verified payment. Omit for a one-off charge not tied to a plan. */
+  planId?: "pro" | "ultimate";
   label: string;
   description?: string;
   onPaid?: () => void;
@@ -71,7 +74,7 @@ export function RazorpayCheckoutButton({
       const res = await fetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amount, currency, receipt: `sp_${Date.now()}` }),
+        body: JSON.stringify({ amount, currency, planId, receipt: `sp_${Date.now()}` }),
       });
       const order: CreateOrderResult = await res.json();
       if (!res.ok || order.error || !order.orderId) {
