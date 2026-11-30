@@ -79,9 +79,7 @@ export function OutputPanel() {
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
             <AlertTriangle className="h-5 w-5" strokeWidth={1.5} />
           </span>
-          <p className="text-sm font-medium text-foreground">
-            {blocked.reason === "trial_expired" ? "Your free trial has ended" : "Plan limit reached"}
-          </p>
+          <p className="text-sm font-medium text-foreground">Plan limit reached</p>
           <p className="max-w-xs text-sm text-muted-foreground">{blocked.message}</p>
           <Button asChild size="sm" className="mt-1">
             <Link href="/app/settings#plan">Upgrade plan</Link>

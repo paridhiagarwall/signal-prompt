@@ -8,6 +8,7 @@ import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkAndConsumeQuota } from "@/lib/usage";
+import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
 
 export type GenerationOutcome =
@@ -46,7 +47,7 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
       if (!quota.allowed) {
         const message =
           quota.reason === "trial_expired"
-            ? "Your free trial has ended."
+            ? TRIAL_ENDED_MESSAGE
             : "You've used all of this period's generations on your plan.";
         return { ok: false, kind: quota.reason, message };
       }

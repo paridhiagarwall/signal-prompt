@@ -32,6 +32,11 @@ export function isPaidPlanId(value: string): value is PaidPlanId {
   return value === "pro" || value === "ultimate";
 }
 
+/** Single source of truth for this copy — states the actual terms (2/day,
+ * 17 days) rather than a bare "your trial has ended", so every place that
+ * shows it (the banner, the blocked output card, Settings) stays consistent. */
+export const TRIAL_ENDED_MESSAGE = `Your ${TRIAL_DAYS}-day trial (${PLANS.free.limit} prompts/day) is over — upgrade to keep generating with AI.`;
+
 export function rupeesToPaise(rupees: number): number {
   return Math.round(rupees * 100);
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
+import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
 import type { PlanStatusResult } from "@/app/api/plan/status/route";
 
 /** Shown only to a signed-in Free-trial user, anywhere inside the /app shell
@@ -31,10 +32,10 @@ export function TrialBanner() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive/10 px-4 py-2 text-sm">
         <span className="flex items-center gap-1.5 text-foreground">
           <Sparkles className="h-4 w-4 text-destructive" />
-          Your free trial has ended.
+          {TRIAL_ENDED_MESSAGE}
         </span>
         <Link href="/app/settings#plan" className="font-medium text-primary">
-          Upgrade to keep generating with AI →
+          Upgrade →
         </Link>
       </div>
     );
