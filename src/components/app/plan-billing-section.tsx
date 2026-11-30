@@ -47,7 +47,7 @@ export function PlanBillingSection() {
             <div
               key={planId}
               className={cn(
-                "flex flex-col rounded-lg border p-4",
+                "flex min-w-0 flex-col rounded-lg border p-4",
                 isCurrent ? "border-primary bg-primary/5" : "border-border"
               )}
             >
@@ -80,7 +80,7 @@ export function PlanBillingSection() {
                   className="mt-3 w-full"
                   amount={rupeesToPaise(plan.priceRupees)}
                   planId={planId as PaidPlanId}
-                  label={`Switch to ${plan.name} — ₹${plan.priceRupees}`}
+                  label={`Switch to ${plan.name}`}
                   description={`SignalPrompt ${plan.name} — 30 days`}
                   onPaid={() => {
                     refresh();
