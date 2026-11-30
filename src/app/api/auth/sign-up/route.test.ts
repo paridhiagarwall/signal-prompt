@@ -92,6 +92,50 @@ describe("POST /api/auth/sign-up", () => {
     expect(json).toEqual({ error: null, needsEmailConfirmation: true });
   });
 
+  it("sends emailRedirectTo through /auth/callback and the /app/welcome detour", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fake.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fake-anon-key");
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () => FLAT_USER,
+      text: async () => JSON.stringify(FLAT_USER),
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const { POST } = await import("./route");
+
+    await POST(req({ email: "a@example.com", password: "a-valid-password", next: "/app/team" }));
+
+    const signUpCall = fetchSpy.mock.calls.find((call) => (call[0] as string).includes("/signup"))!;
+    const redirectParam = new URL(signUpCall[0] as string).searchParams.get("redirect_to");
+    expect(redirectParam).toContain("/auth/callback?next=");
+    expect(decodeURIComponent(redirectParam!)).toContain("/app/welcome?next=");
+    expect(decodeURIComponent(decodeURIComponent(redirectParam!))).toContain("/app/team");
+  });
+
+  it("falls back to /app when next isn't a safe internal path", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fake.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fake-anon-key");
+    const fetchSpy = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      json: async () => FLAT_USER,
+      text: async () => JSON.stringify(FLAT_USER),
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    const { POST } = await import("./route");
+
+    await POST(req({ email: "a@example.com", password: "a-valid-password", next: "https://evil.example.com" }));
+
+    const signUpCall = fetchSpy.mock.calls.find((call) => (call[0] as string).includes("/signup"))!;
+    const redirectParam = new URL(signUpCall[0] as string).searchParams.get("redirect_to");
+    const decoded = decodeURIComponent(decodeURIComponent(redirectParam!));
+    expect(decoded).toContain("/app/welcome?next=/app");
+    expect(decoded).not.toContain("evil.example.com");
+  });
+
   it("needsEmailConfirmation is false when Supabase returns an immediate session", async () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://fake.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "fake-anon-key");

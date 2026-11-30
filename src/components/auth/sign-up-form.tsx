@@ -45,7 +45,7 @@ function SignUpFormInner() {
       const res = await fetch("/api/auth/sign-up", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, next }),
       });
       result = await res.json();
     } catch {
