@@ -114,10 +114,22 @@ function parseSections(markdown: string): PromptSection[] {
   return sections;
 }
 
+export interface GenerationUsage {
+  /** false = the shared, server-funded key paid for this call; true = the user's own BYOK key did. */
+  usedOwnKey: boolean;
+  /** Actual USD cost of this call, when the provider reports it — only ever set for the shared key. */
+  costUsd: number | null;
+}
+
+export interface GenerateWithAIResult {
+  prompt: GeneratedPrompt;
+  usage: GenerationUsage;
+}
+
 export async function generateWithAI(
   options: GenerateWithAIOptions,
   providerOverride?: ProviderOverride | null
-): Promise<GeneratedPrompt> {
+): Promise<GenerateWithAIResult> {
   const provider = getConfiguredProvider(providerOverride);
   if (!provider) {
     throw new ProviderError("not_configured", "No AI provider is configured.");
@@ -133,7 +145,7 @@ export async function generateWithAI(
   }
 
   const { system, user } = buildPrompts(options);
-  const text = await provider.complete({ system, prompt: user });
+  const { text, costUsd } = await provider.complete({ system, prompt: user });
 
   const sections = parseSections(text);
   if (sections.length === 0) {
@@ -151,18 +163,21 @@ export async function generateWithAI(
 
   const now = new Date().toISOString();
   return {
-    id: crypto.randomUUID(),
-    title,
-    category: options.config.category,
-    targetModel: options.config.targetModel,
-    detail: options.config.detail,
-    sections,
-    markdown,
-    sourceRefs: options.sources.map((s) => s.id),
-    warnings,
-    mode: "configured",
-    createdAt: now,
-    updatedAt: now,
-    version: 1,
+    prompt: {
+      id: crypto.randomUUID(),
+      title,
+      category: options.config.category,
+      targetModel: options.config.targetModel,
+      detail: options.config.detail,
+      sections,
+      markdown,
+      sourceRefs: options.sources.map((s) => s.id),
+      warnings,
+      mode: "configured",
+      createdAt: now,
+      updatedAt: now,
+      version: 1,
+    },
+    usage: { usedOwnKey: Boolean(providerOverride), costUsd },
   };
 }

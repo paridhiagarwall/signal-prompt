@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { PlanStatusResult } from "@/app/api/plan/status/route";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,6 +30,24 @@ import { signOut } from "@/lib/supabase/auth-actions";
 export function AppHeader() {
   const [navOpen, setNavOpen] = useState(false);
   const { user, loading } = useAuth();
+  const [planStatus, setPlanStatus] = useState<PlanStatusResult | null>(null);
+
+  useEffect(() => {
+    if (!user) {
+      setPlanStatus(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/plan/status")
+      .then((res) => res.json())
+      .then((data: PlanStatusResult) => {
+        if (!cancelled) setPlanStatus(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   async function handleSignOut() {
     await signOut();
@@ -51,9 +70,20 @@ export function AppHeader() {
           <span className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-accent" />
         ) : user ? (
           <>
-            <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
-              Free
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="hidden text-[10px] sm:inline-flex">
+                  {planStatus?.planName ?? "Free"}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {planStatus
+                  ? planStatus.trialExpired
+                    ? "Trial ended — upgrade to keep generating with AI."
+                    : `${planStatus.used} / ${planStatus.limit} AI generations used this ${planStatus.limitPeriod === "day" ? "day" : "period"}`
+                  : "Loading plan…"}
+              </TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <span

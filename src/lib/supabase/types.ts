@@ -149,6 +149,7 @@ export interface Database {
           currency: string;
           receipt: string;
           status: string;
+          plan_id: string | null;
           created_at: string;
           verified_at: string | null;
         };
@@ -161,10 +162,43 @@ export interface Database {
           currency?: string;
           receipt: string;
           status?: string;
+          plan_id?: string | null;
           created_at?: string;
           verified_at?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["payments"]["Insert"]>;
+        Relationships: [];
+      };
+      user_plans: {
+        Row: {
+          user_id: string;
+          plan_id: string;
+          started_at: string;
+          expires_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          plan_id: string;
+          started_at?: string;
+          expires_at: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["user_plans"]["Insert"]>;
+        Relationships: [];
+      };
+      generation_log: {
+        Row: {
+          id: string;
+          user_id: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          created_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["generation_log"]["Insert"]>;
         Relationships: [];
       };
       teams: {

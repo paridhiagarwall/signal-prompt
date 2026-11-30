@@ -6,7 +6,7 @@ import { Faq } from "@/components/marketing/faq";
 
 export const metadata: Metadata = {
   title: "Pricing — SignalPrompt",
-  description: "Proposed SignalPrompt plans. Every feature is free today with a signed-in account.",
+  description: "A 17-day free trial, then Pro (₹49) or Ultimate (₹99) for more AI generations.",
 };
 
 export default function PricingPage() {
@@ -17,7 +17,7 @@ export default function PricingPage() {
         <div className="mx-auto max-w-6xl px-5 pt-16">
           <h1 className="font-heading text-4xl text-foreground sm:text-5xl">Pricing</h1>
           <p className="mt-3 max-w-xl text-muted-foreground">
-            Simple plans that grow with how much you generate. Nothing here is billed yet.
+            Simple plans that grow with how much you generate.
           </p>
         </div>
         <PricingSection withHeading={false} />

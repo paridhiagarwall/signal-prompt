@@ -26,6 +26,8 @@ const USER_FACING_MESSAGE: Record<string, string> = {
   network: "Couldn't reach the AI provider.",
   invalid_response: "The AI provider returned something unusable.",
   unknown: "AI generation failed unexpectedly.",
+  trial_expired: "Your free trial has ended — upgrade to keep generating with AI.",
+  quota_exceeded: "You've used all of this period's AI generations on your plan.",
 };
 
 export interface GenerateOptions {
@@ -38,7 +40,13 @@ export async function generatePrompt(options: GenerateOptions): Promise<Generati
   const outcome = await generateWithProviderAction(options);
 
   if (outcome.ok) {
-    return { result: outcome.prompt, notice: null };
+    const { usedOwnKey, costUsd } = outcome.usage;
+    const message = usedOwnKey
+      ? "Generated using your own API key."
+      : costUsd != null
+        ? `Generated using the shared key — cost: $${costUsd.toFixed(4)}.`
+        : "Generated using the shared key.";
+    return { result: outcome.prompt, notice: { type: "info", message } };
   }
 
   const fallback = generatePromptDemo(options);

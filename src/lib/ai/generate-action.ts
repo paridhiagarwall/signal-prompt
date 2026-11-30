@@ -1,16 +1,18 @@
 "use server";
 
 import { headers } from "next/headers";
-import { generateWithAI, type GenerateWithAIOptions } from "./generate";
+import { generateWithAI, type GenerateWithAIOptions, type GenerationUsage } from "./generate";
 import { ProviderError, isProviderConfigured, type ProviderErrorKind } from "./provider";
 import { checkRateLimit } from "./rate-limit";
 import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
+import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { checkAndConsumeQuota } from "@/lib/usage";
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
 
 export type GenerationOutcome =
-  | { ok: true; prompt: GeneratedPrompt }
-  | { ok: false; kind: ProviderErrorKind; message: string };
+  | { ok: true; prompt: GeneratedPrompt; usage: GenerationUsage }
+  | { ok: false; kind: ProviderErrorKind | "trial_expired" | "quota_exceeded"; message: string };
 
 async function requesterKey(): Promise<string> {
   const h = await headers();
@@ -32,6 +34,25 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
     return { ok: false, kind: "not_configured", message: "No AI provider is configured." };
   }
 
+  // Plan quotas only apply to the shared provider — a user's own BYOK key
+  // costs this deployment nothing, so it's never rationed.
+  if (!override && isSupabaseConfigured()) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      const quota = await checkAndConsumeQuota(supabase, user);
+      if (!quota.allowed) {
+        const message =
+          quota.reason === "trial_expired"
+            ? "Your free trial has ended."
+            : "You've used all of this period's generations on your plan.";
+        return { ok: false, kind: quota.reason, message };
+      }
+    }
+  }
+
   const key = await requesterKey();
   const limit = checkRateLimit(key);
   if (!limit.allowed) {
@@ -44,8 +65,8 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
   }
 
   try {
-    const prompt = await generateWithAI(options, override);
-    return { ok: true, prompt };
+    const { prompt, usage } = await generateWithAI(options, override);
+    return { ok: true, prompt, usage };
   } catch (err) {
     if (err instanceof ProviderError) {
       return { ok: false, kind: err.kind, message: err.message };

@@ -25,17 +25,17 @@ describe.skipIf(!hasProvider)("generateWithAI: live provider call", () => {
       },
     ];
 
-    const result = await generateWithAI({
+    const { prompt } = await generateWithAI({
       objective: "Build a settings page for notification preferences",
       sources,
       config: { ...DEFAULT_PROMPT_CONFIG, category: "application-development", targetModel: "claude-code" },
     });
 
-    expect(result.mode).toBe("configured");
-    expect(result.markdown).toContain("# Build a settings page for notification preferences");
-    expect(result.markdown).toContain("_Target: Claude Code · Category: Application development_");
-    expect(result.sections.length).toBeGreaterThan(0);
+    expect(prompt.mode).toBe("configured");
+    expect(prompt.markdown).toContain("# Build a settings page for notification preferences");
+    expect(prompt.markdown).toContain("_Target: Claude Code · Category: Application development_");
+    expect(prompt.sections.length).toBeGreaterThan(0);
     // The constraint should survive into the real model's output, not just the demo template.
-    expect(result.markdown.toLowerCase()).toContain("feature flag");
+    expect(prompt.markdown.toLowerCase()).toContain("feature flag");
   }, 60_000);
 });
