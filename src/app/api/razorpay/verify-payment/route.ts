@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isRazorpayConfigured, verifyPaymentSignature } from "@/lib/razorpay";
+import { isPaidPlanId } from "@/lib/plans";
+import { paidPlanExpiry } from "@/lib/usage";
 
 export interface VerifyPaymentResult {
   verified: boolean;
@@ -55,13 +57,23 @@ export async function POST(request: Request): Promise<NextResponse<VerifyPayment
     return NextResponse.json({ verified: false, error: "Payment signature did not match." }, { status: 400 });
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("payments")
     .update({ status: "paid", razorpay_payment_id, verified_at: new Date().toISOString() })
     .eq("razorpay_order_id", razorpay_order_id)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .select("plan_id")
+    .maybeSingle();
   if (updateError) {
     return NextResponse.json({ verified: false, error: "Payment verified but could not be recorded." }, { status: 500 });
+  }
+
+  if (updated?.plan_id && isPaidPlanId(updated.plan_id)) {
+    const expiresAt = paidPlanExpiry();
+    await supabase.from("user_plans").upsert(
+      { user_id: user.id, plan_id: updated.plan_id, started_at: new Date().toISOString(), expires_at: expiresAt.toISOString() },
+      { onConflict: "user_id" }
+    );
   }
 
   return NextResponse.json({ verified: true, error: null });
