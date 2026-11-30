@@ -56,7 +56,7 @@ function WelcomeInner() {
       </p>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="flex flex-col rounded-xl border border-border bg-card p-5">
+        <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground">{PLANS.free.name}</p>
           <p className="mt-2 text-2xl font-bold text-foreground">Free</p>
           <ul className="mt-3 flex-1 space-y-1.5">
@@ -80,7 +80,7 @@ function WelcomeInner() {
             <div
               key={planId}
               className={cn(
-                "flex flex-col rounded-xl border p-5",
+                "flex min-w-0 flex-col rounded-xl border p-5",
                 planId === "pro" ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-card"
               )}
             >

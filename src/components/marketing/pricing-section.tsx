@@ -78,7 +78,7 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
               <RevealItem
                 key={tier.id}
                 className={cn(
-                  "flex flex-col rounded-2xl border p-6",
+                  "flex min-w-0 flex-col rounded-2xl border p-6",
                   tier.highlighted ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-card"
                 )}
               >
