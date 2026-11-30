@@ -9,12 +9,15 @@
  * Code, ChatGPT, Llama, Ollama, other) the generated prompt is written FOR. See
  * generate.ts for that distinction enforced in the system prompt.
  *
- * The SHARED (server-funded) provider stays just the two it's always been —
- * OLLAMA_API_KEY checked first, then ANTHROPIC_API_KEY — since adding a new
- * shared provider means this deployment paying for it. Everything else below
- * is only reachable as a user's own BYOK key (see byok-repo.ts): bring an
- * OpenAI/OpenRouter/Google/Groq/Mistral/DeepSeek/xAI key and generation runs
- * on that account instead, at no cost to this deployment.
+ * The SHARED (server-funded) provider is OPENROUTER_API_KEY, checked first —
+ * this deployment's default, used for every signed-in user who hasn't saved
+ * their own BYOK key — then OLLAMA_API_KEY, then ANTHROPIC_API_KEY, each only
+ * if the one before it isn't set. Adding a shared provider means this
+ * deployment pays for it (see plans.ts/usage.ts for how that's rationed).
+ * Everything else below is only reachable as a user's own BYOK key (see
+ * byok-repo.ts): bring an OpenAI/Google/Groq/Mistral/DeepSeek/xAI key (or a
+ * second, personal OpenRouter key) and generation runs on that account
+ * instead, at no cost to this deployment.
  */
 
 export type ProviderErrorKind =
@@ -50,11 +53,18 @@ export type AiProviderId =
   | "deepseek"
   | "xai";
 
+export interface CompletionResult {
+  text: string;
+  /** Actual USD cost of this call, when the provider reports it (currently only
+   * OpenRouter, via usage accounting). null for providers that don't expose cost. */
+  costUsd: number | null;
+}
+
 export interface AIProvider {
   id: AiProviderId;
   label: string;
   model: string;
-  complete: (input: { system: string; prompt: string; timeoutMs?: number }) => Promise<string>;
+  complete: (input: { system: string; prompt: string; timeoutMs?: number }) => Promise<CompletionResult>;
 }
 
 const DEFAULT_TIMEOUT_MS = 45_000;
@@ -133,7 +143,7 @@ function anthropicProvider(apiKey: string): AIProvider {
       const content = (data as { content?: { type: string; text?: string }[] })?.content;
       const text = content?.find((block) => block.type === "text")?.text;
       if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
-      return text;
+      return { text, costUsd: null };
     },
   };
 }
@@ -176,7 +186,7 @@ function ollamaProvider(apiKey: string): AIProvider {
 
       const text = (data as { message?: { content?: string } })?.message?.content;
       if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
-      return text;
+      return { text, costUsd: null };
     },
   };
 }
@@ -210,6 +220,10 @@ function openAiCompatibleProvider(
               { role: "system", content: system },
               { role: "user", content: prompt },
             ],
+            // Only OpenRouter honors this — asks it to report the call's actual
+            // USD cost on the response, so a shared-key generation's real cost
+            // can be shown to the user instead of just an estimate.
+            ...(id === "openrouter" ? { usage: { include: true } } : {}),
           }),
         },
         timeoutMs,
@@ -225,9 +239,13 @@ function openAiCompatibleProvider(
         throw new ProviderError("invalid_response", "Provider response was not valid JSON.");
       }
 
-      const text = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content;
+      const parsed = data as {
+        choices?: { message?: { content?: string } }[];
+        usage?: { cost?: number };
+      };
+      const text = parsed?.choices?.[0]?.message?.content;
       if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
-      return text;
+      return { text, costUsd: typeof parsed.usage?.cost === "number" ? parsed.usage.cost : null };
     },
   };
 }
@@ -266,13 +284,13 @@ function googleProvider(apiKey: string): AIProvider {
       const candidates = (data as { candidates?: { content?: { parts?: { text?: string }[] } }[] })?.candidates;
       const text = candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
       if (!text || !text.trim()) throw new ProviderError("invalid_response", "Provider returned no usable text.");
-      return text;
+      return { text, costUsd: null };
     },
   };
 }
 
 export function isProviderConfigured(): boolean {
-  return Boolean(process.env.OLLAMA_API_KEY || process.env.ANTHROPIC_API_KEY);
+  return Boolean(process.env.OPENROUTER_API_KEY || process.env.OLLAMA_API_KEY || process.env.ANTHROPIC_API_KEY);
 }
 
 /** Target-model provider ids (prompt-engine/providers.ts's ProviderId — what a
@@ -331,6 +349,17 @@ export function getConfiguredProvider(override?: ProviderOverride | null): AIPro
       case "google":
         return googleProvider(apiKey);
     }
+  }
+
+  const openrouterKey = process.env.OPENROUTER_API_KEY;
+  if (openrouterKey) {
+    return openAiCompatibleProvider(
+      "openrouter",
+      "OpenRouter",
+      "https://openrouter.ai/api/v1",
+      OPENROUTER_MODEL,
+      openrouterKey
+    );
   }
 
   const ollamaKey = process.env.OLLAMA_API_KEY;
