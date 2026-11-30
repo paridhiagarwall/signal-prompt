@@ -59,17 +59,17 @@ describe("generateWithAI: successful generation", () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
     mockFetchOnce(200, VALID_RESPONSE);
 
-    const result = await generateWithAI({
+    const { prompt } = await generateWithAI({
       objective: "Build a settings page",
       sources: [source("Must support dark mode.")],
       config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "claude-code", category: "application-development" },
     });
 
-    expect(result.mode).toBe("configured");
-    expect(result.markdown).toContain("## Objective");
-    expect(result.markdown).toContain("Build a settings page.");
-    expect(result.markdown).toContain("_Target: Claude Code · Category: Application development_");
-    expect(result.sections.length).toBeGreaterThan(0);
+    expect(prompt.mode).toBe("configured");
+    expect(prompt.markdown).toContain("## Objective");
+    expect(prompt.markdown).toContain("Build a settings page.");
+    expect(prompt.markdown).toContain("_Target: Claude Code · Category: Application development_");
+    expect(prompt.sections.length).toBeGreaterThan(0);
   });
 });
 
@@ -156,12 +156,12 @@ describe("generateWithAI: large inputs", () => {
 
   it("accepts source material within the size limit", async () => {
     mockFetchOnce(200, VALID_RESPONSE);
-    const result = await generateWithAI({
+    const { prompt } = await generateWithAI({
       objective: "x",
       sources: [source("a".repeat(1000))],
       config: DEFAULT_PROMPT_CONFIG,
     });
-    expect(result.mode).toBe("configured");
+    expect(prompt.mode).toBe("configured");
   });
 });
 
@@ -203,7 +203,7 @@ describe("generateWithAI: refinement (different config, different request)", () 
     });
     vi.stubGlobal("fetch", fetchSpy);
 
-    const result = await generateWithAI({
+    const { prompt } = await generateWithAI({
       objective: "x",
       sources: [],
       config: { ...DEFAULT_PROMPT_CONFIG, targetModel: "microsoft/phi-4" },
@@ -211,6 +211,6 @@ describe("generateWithAI: refinement (different config, different request)", () 
 
     const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
     expect(body.messages[0].content).toContain("small, efficient model");
-    expect(result.markdown).toContain("_Target: Microsoft");
+    expect(prompt.markdown).toContain("_Target: Microsoft");
   });
 });
