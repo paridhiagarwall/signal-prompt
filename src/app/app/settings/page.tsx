@@ -40,6 +40,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
+import { PlanBillingSection } from "@/components/app/plan-billing-section";
 
 const BYOK_PROVIDER_LABELS: Record<ByokProviderId, string> = {
   anthropic: "Anthropic",
@@ -232,6 +233,8 @@ export default function SettingsPage() {
           your browser, unless you set your own key below.
         </div>
       )}
+
+      {configured && <PlanBillingSection />}
 
       {configured && (
         <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">

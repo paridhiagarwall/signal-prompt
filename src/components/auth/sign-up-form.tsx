@@ -16,6 +16,12 @@ function safeNext(value: string | null): string {
   return "/app";
 }
 
+/** A brand-new signup goes through the plan-choice screen first, then on to
+ * the real destination — unlike sign-in, which always goes straight there. */
+function welcomeDetour(finalNext: string): string {
+  return `/app/welcome?next=${encodeURIComponent(finalNext)}`;
+}
+
 function SignUpFormInner() {
   const next = safeNext(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
@@ -61,7 +67,7 @@ function SignUpFormInner() {
     // the session was created server-side, so the browser's own Supabase
     // client (AuthProvider, root layout, never remounts on a client-side
     // route change) needs a real page load to see it.
-    window.location.href = next;
+    window.location.href = welcomeDetour(next);
   }
 
   if (needsConfirmation) {
@@ -83,7 +89,7 @@ function SignUpFormInner() {
 
   return (
     <div className="space-y-4">
-      <GoogleAuthButton next={next} label="Continue with Google" />
+      <GoogleAuthButton next={welcomeDetour(next)} label="Continue with Google" />
 
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-border" />
