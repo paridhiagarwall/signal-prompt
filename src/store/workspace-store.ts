@@ -10,7 +10,7 @@ import {
 } from "@/lib/prompt-engine";
 import type { PromptTemplate } from "@/lib/templates";
 import { getSettings } from "@/lib/storage/settings";
-import { generatePrompt, type GenerationNotice } from "@/lib/generation";
+import { generatePrompt, type BlockedState, type GenerationNotice } from "@/lib/generation";
 
 function defaultConfigFromSettings(): PromptConfig {
   const settings = getSettings();
@@ -143,6 +143,10 @@ interface WorkspaceState {
   result: GeneratedPrompt | null;
   isGenerating: boolean;
   lastNotice: GenerationNotice | null;
+  /** Set when the last generate() attempt hit the plan's limit — no result
+   * was produced at all, real or demo. Cleared at the start of the next
+   * attempt. The output panel shows this instead of a prompt. */
+  blocked: BlockedState | null;
   selectedProjectId: string | null;
   /** True right after reopening an already-saved prompt (loadSavedResult) —
    * that content is safely in the library already, so the auto-save
@@ -198,6 +202,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   result: null,
   isGenerating: false,
   lastNotice: null,
+  blocked: null,
   selectedProjectId: null,
   loadedFromLibrary: false,
   currentUserId: null,
@@ -219,6 +224,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       loadedFromLibrary: false,
       currentUserId: userId,
       draftHydrated: true,
+      blocked: null,
     });
   },
 
@@ -269,16 +275,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }),
 
   generate: async () => {
-    set({ isGenerating: true, lastNotice: null });
+    set({ isGenerating: true, lastNotice: null, blocked: null });
     const { objective, sources, config, selectedProjectId } = get();
     try {
       // Tries the configured AI provider first (server-side, see lib/generation.ts);
       // falls back to the deterministic demo engine if unconfigured or it fails.
-      const { result, notice } = await generatePrompt({ objective, sources, config });
+      // Hitting the plan's limit is neither — nothing is generated at all.
+      const outcome = await generatePrompt({ objective, sources, config });
+      if (outcome.blocked) {
+        set({ isGenerating: false, blocked: { reason: outcome.reason, message: outcome.message } });
+        return;
+      }
       set({
-        result: { ...result, projectId: selectedProjectId },
+        result: { ...outcome.result, projectId: selectedProjectId },
         isGenerating: false,
-        lastNotice: notice,
+        lastNotice: outcome.notice,
         loadedFromLibrary: false,
       });
     } catch {
@@ -315,6 +326,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       selectedProjectId: prompt.projectId ?? null,
       // Already safely saved — not a draft until the user changes something.
       loadedFromLibrary: true,
+      blocked: null,
     }),
 
   reset: () => {
@@ -329,6 +341,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       config: defaultConfigFromSettings(),
       result: null,
       loadedFromLibrary: false,
+      blocked: null,
     });
   },
 
