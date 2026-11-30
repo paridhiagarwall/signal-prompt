@@ -23,6 +23,7 @@ function WorkspaceInner() {
   const sources = useWorkspaceStore((s) => s.sources);
   const lastNotice = useWorkspaceStore((s) => s.lastNotice);
   const clearNotice = useWorkspaceStore((s) => s.clearNotice);
+  const draftHydrated = useWorkspaceStore((s) => s.draftHydrated);
   const appliedTemplate = useRef<string | null>(null);
 
   useEffect(() => {
@@ -33,10 +34,14 @@ function WorkspaceInner() {
   }, [lastNotice, clearNotice]);
 
   useEffect(() => {
+    // Gated on draftHydrated, not run unconditionally on mount — hydration
+    // depends on an async auth check that may not have resolved yet when
+    // this component first mounts (see workspace-store.ts's hydrateForUser).
+    if (!draftHydrated) return;
     if (consumeRestorableDraftFlag()) {
       toast.info("Restored your unsaved draft.");
     }
-  }, []);
+  }, [draftHydrated]);
 
   // Apply saved /settings defaults the first time this workspace mounts in a
   // pristine state, without clobbering a session the user is already mid-edit on.

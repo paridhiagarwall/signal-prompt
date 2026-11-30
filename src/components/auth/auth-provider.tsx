@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { useWorkspaceStore } from "@/store/workspace-store";
 
 interface AuthContextValue {
   user: User | null;
@@ -22,13 +23,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(configured);
 
   useEffect(() => {
-    if (!configured) return;
+    if (!configured) {
+      // Local-only mode (no Supabase) — there's only ever one "account" on
+      // this device, so hydrate the workspace draft under a single owner.
+      useWorkspaceStore.getState().hydrateForUser(null);
+      return;
+    }
 
     const supabase = createClient();
 
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user);
       setLoading(false);
+      useWorkspaceStore.getState().hydrateForUser(data.user?.id ?? null);
     });
 
     const {
@@ -36,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
       setLoading(false);
+      useWorkspaceStore.getState().hydrateForUser(session?.user?.id ?? null);
     });
 
     return () => subscription.unsubscribe();
