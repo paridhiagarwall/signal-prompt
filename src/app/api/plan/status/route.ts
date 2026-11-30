@@ -11,6 +11,7 @@ export interface PlanStatusResult {
   limit: number;
   limitPeriod: "day" | "month" | null;
   trialExpired: boolean;
+  trialDaysLeft: number | null;
 }
 
 export async function GET(): Promise<NextResponse<PlanStatusResult>> {
@@ -21,6 +22,7 @@ export async function GET(): Promise<NextResponse<PlanStatusResult>> {
     limit: 0,
     limitPeriod: null,
     trialExpired: false,
+    trialDaysLeft: null,
   };
 
   if (!isSupabaseConfigured()) return NextResponse.json(empty);
@@ -39,5 +41,6 @@ export async function GET(): Promise<NextResponse<PlanStatusResult>> {
     limit: status.limit,
     limitPeriod: PLANS[status.planId].limitPeriod,
     trialExpired: status.trialExpired,
+    trialDaysLeft: status.trialDaysLeft,
   });
 }

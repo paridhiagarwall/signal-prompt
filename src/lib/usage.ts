@@ -19,6 +19,8 @@ export interface PlanStatus {
   windowEnd: Date | null;
   /** Free plan only, once TRIAL_DAYS have passed since signup with no paid plan active. */
   trialExpired: boolean;
+  /** Free plan only — whole days left before the trial ends (0 on its last day, never negative). null on a paid plan. */
+  trialDaysLeft: number | null;
 }
 
 function startOfUtcDay(d: Date): Date {
@@ -44,9 +46,10 @@ export async function getPlanStatus(
   const windowEnd = stillActive ? new Date(paidPlan.expires_at) : null;
   const planId: PlanId = stillActive ? (paidPlan.plan_id as PlanId) : "free";
 
-  const trialExpired =
-    planId === "free" &&
-    Date.now() - new Date(user.created_at).getTime() > TRIAL_DAYS * 24 * 60 * 60 * 1000;
+  const trialEndsAt = new Date(user.created_at).getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000;
+  const trialExpired = planId === "free" && Date.now() > trialEndsAt;
+  const trialDaysLeft =
+    planId === "free" ? Math.max(0, Math.ceil((trialEndsAt - Date.now()) / (24 * 60 * 60 * 1000))) : null;
 
   const { count } = await supabase
     .from("generation_log")
@@ -61,6 +64,7 @@ export async function getPlanStatus(
     windowStart,
     windowEnd,
     trialExpired,
+    trialDaysLeft,
   };
 }
 
