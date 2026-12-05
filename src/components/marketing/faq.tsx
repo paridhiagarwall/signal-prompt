@@ -4,8 +4,16 @@ const FAQS = [
     a: "Yes. The workspace, templates, and settings all need a free account. Sessions expire after an hour, so you'll sometimes need to sign back in.",
   },
   {
+    q: "How much does it cost?",
+    a: "Every new account starts on a 17-day free trial — 2 AI generations a day, no card needed. After that (or sooner, if you want more), Pro is ₹49 for 70 generations and Ultimate is ₹99 for 120, each covering 30 days. Switching plans is a one-time payment, not a recurring subscription yet — you pay again once your 30 days are up.",
+  },
+  {
+    q: "What happens once I use up my trial or plan?",
+    a: "Generation stops there — SignalPrompt doesn't quietly swap in a fake response. You'll see exactly why, with a one-tap link to upgrade, and anything you already generated stays visible and editable.",
+  },
+  {
     q: "Does SignalPrompt actually call Claude, ChatGPT, or other models?",
-    a: "Only if an AI provider is set up on the server. If not, SignalPrompt runs in demo mode — it builds a structured prompt on its own and never pretends it called a real model.",
+    a: "Yes, by default — real generations run through a shared AI key, rationed by your plan. You can also bring your own API key for any of 9 providers in Settings, which isn't rationed and costs SignalPrompt nothing. If no provider is configured at all, SignalPrompt runs in demo mode instead — it builds a structured prompt on its own and never pretends it called a real model.",
   },
   {
     q: "Can it transcribe my voice notes or read my screenshots automatically?",
