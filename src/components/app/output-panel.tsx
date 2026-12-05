@@ -82,7 +82,7 @@ export function OutputPanel() {
           <p className="text-sm font-medium text-foreground">Plan limit reached</p>
           <p className="max-w-xs text-sm text-muted-foreground">{blocked.message}</p>
           <Button asChild size="sm" className="mt-1">
-            <Link href="/app/settings#plan">Upgrade plan</Link>
+            <Link href="/app/billing">Upgrade plan</Link>
           </Button>
         </div>
       );
@@ -134,7 +134,7 @@ export function OutputPanel() {
             {blocked.message} Showing the prompt from your last successful generation instead.
           </span>
           <Button asChild size="sm" variant="outline" className="shrink-0">
-            <Link href="/app/settings#plan">Upgrade</Link>
+            <Link href="/app/billing">Upgrade</Link>
           </Button>
         </div>
       )}

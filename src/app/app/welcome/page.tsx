@@ -113,7 +113,7 @@ function WelcomeInner() {
       </div>
 
       <p className="mt-6 text-center text-xs text-muted-foreground">
-        You can change plans any time from Settings → Plan & billing.
+        You can change plans any time from Billing & usage.
       </p>
     </div>
   );

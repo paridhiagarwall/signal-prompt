@@ -34,7 +34,7 @@ export function TrialBanner() {
           <Sparkles className="h-4 w-4 text-destructive" />
           {TRIAL_ENDED_MESSAGE}
         </span>
-        <Link href="/app/settings#plan" className="font-medium text-primary">
+        <Link href="/app/billing" className="font-medium text-primary">
           Upgrade →
         </Link>
       </div>
@@ -48,7 +48,7 @@ export function TrialBanner() {
         <Sparkles className="h-4 w-4 text-primary" />
         {days} day{days === 1 ? "" : "s"} left in your free trial — {status.used}/{status.limit} generations used today.
       </span>
-      <Link href="/app/settings#plan" className="font-medium text-primary">
+      <Link href="/app/billing" className="font-medium text-primary">
         Compare plans →
       </Link>
     </div>
