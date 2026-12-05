@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Script from "next/script";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -66,6 +66,15 @@ export function RazorpayCheckoutButton({
   const [loading, setLoading] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
   const [paid, setPaid] = useState(false);
+
+  useEffect(() => {
+    // next/script's onLoad only fires once globally per src — if this
+    // component remounts after the checkout.js <script> tag is already in
+    // the DOM (e.g. after the mid-cycle-switch confirm dialog swaps this
+    // button back in), that onLoad below never fires again. Checking for
+    // window.Razorpay directly on mount covers that case.
+    if (window.Razorpay) setScriptReady(true);
+  }, []);
 
   async function handleClick() {
     if (!window.Razorpay) {
