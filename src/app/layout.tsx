@@ -23,10 +23,34 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_TITLE = "SignalPrompt — From scattered context to AI-ready instructions";
+const SITE_DESCRIPTION =
+  "Transform voice notes, screenshots, meeting transcripts, and rough ideas into precise instructions for the AI tools you use.";
+
 export const metadata: Metadata = {
-  title: "SignalPrompt — From scattered context to AI-ready instructions",
-  description:
-    "Transform voice notes, screenshots, meeting transcripts, and rough ideas into precise instructions for the AI tools you use.",
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  metadataBase: new URL("https://signal-prompt.vercel.app"),
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "https://signal-prompt.vercel.app",
+    siteName: "SignalPrompt",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+};
+
+const ORGANIZATION_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "SignalPrompt",
+  url: "https://signal-prompt.vercel.app",
+  description: SITE_DESCRIPTION,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -37,6 +61,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_SCHEMA) }}
+        />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <MotionConfig reducedMotion="user">
             <AuthProvider>
