@@ -8,8 +8,8 @@ rough ideas, pick a target AI model, and get a structured, editable prompt back.
 
 Next.js 16 (App Router, Turbopack, Cache Components), TypeScript (strict),
 Tailwind CSS v4, shadcn/ui (Radix, Nova preset), Lucide icons, Zustand,
-Supabase (Auth + Postgres + RLS), Anthropic Claude API (generation provider),
-Vitest.
+Supabase (Auth + Postgres + RLS), OpenRouter / Anthropic / Ollama Cloud (and 6
+more via BYOK) as generation providers, Razorpay (Standard Checkout), Vitest.
 
 ## Getting started
 
@@ -28,7 +28,7 @@ Open http://localhost:3000.
 | `npm run build` | Production build |
 | `npm start` | Run the production build |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests (prompt engine, templates, AI generation) |
+| `npm test` | Vitest unit tests (prompt engine, templates, AI generation, plans/quota, auth routes, Razorpay signature) |
 | `npx next typegen` | Regenerate typed route props after adding/removing routes |
 
 ## Environment variables
@@ -39,27 +39,63 @@ unauthenticated, demo-mode equivalent without env vars. Copy `.env.example` to
 
 | Variable | Required | Effect |
 | --- | --- | --- |
-| `OLLAMA_API_KEY` | No | Server-side only. Enables real AI-generated prompts via Ollama Cloud (`https://ollama.com/api/chat`, model `gpt-oss:120b`). Checked before `ANTHROPIC_API_KEY` if both are set. |
-| `ANTHROPIC_API_KEY` | No | Server-side only. Alternate generation provider (Claude). Used only if `OLLAMA_API_KEY` is absent. |
+| `OPENROUTER_API_KEY` | No | Server-side only. This deployment's default shared generation provider — used for every signed-in user who hasn't saved their own BYOK key. Checked first; rationed per the signed-in user's plan (see Plans & billing below). Reports real per-call USD cost via OpenRouter's usage accounting. |
+| `OLLAMA_API_KEY` | No | Server-side only. Fallback shared provider, checked if `OPENROUTER_API_KEY` is absent. |
+| `ANTHROPIC_API_KEY` | No | Server-side only. Fallback shared provider, checked if neither of the above is set. |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Enables accounts and cloud-synced prompts/preferences. Without them, "Sign in" explains accounts aren't configured and the app stays fully usable as a guest, saving to `localStorage`. Both are safe for the browser — access is enforced by Postgres Row Level Security, not by keeping the key secret. |
-| `BYOK_ENCRYPTION_KEY` | No | Server-side only. 32-byte key, base64-encoded (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Enables the "Your own AI provider key" section in Settings — without it, that section explains BYOK isn't available yet rather than silently storing keys unencrypted. Requires Supabase to also be configured (the key is stored per-user, RLS-scoped). |
+| `BYOK_ENCRYPTION_KEY` | No | Server-side only. 32-byte key, base64-encoded (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Enables the "Your own AI provider key" section in Settings — lets a signed-in user save a key for any of 9 providers (Anthropic, OpenAI, Google, OpenRouter, Groq, Ollama Cloud, Mistral, DeepSeek, xAI), one per provider, AES-256-GCM encrypted at rest. Requires Supabase to also be configured. |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | No | Server-side only. Enables real payments (Razorpay Standard Checkout) for the Pro/Ultimate plans. `KEY_SECRET` never reaches the client. |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | No | Same value as `RAZORPAY_KEY_ID` — needed client-side to open the checkout modal. Safe to expose (it's a publishable id, not a secret). |
 
-Without either provider key, generation runs the deterministic demo engine —
-same UI, visibly labeled "Demo mode".
+Without any provider key, generation runs the deterministic demo engine — same
+UI, visibly labeled "Demo mode".
 
-See `supabase/migrations/` for the schema (`prompts`, `prompt_versions`,
-`user_preferences` including BYOK columns, `projects`, all RLS-protected) —
-run each file once, in order, in Supabase Studio → SQL Editor against a
-project, then add `<your-origin>/auth/callback` under Auth → URL
-Configuration → Redirect URLs.
+See `supabase/migrations/` for the full schema (prompts, projects, teams,
+BYOK keys, payments, plans, usage — all RLS-protected) — run each file once,
+in order, in Supabase Studio → SQL Editor against a project, then add
+`<your-origin>/auth/callback` under Auth → URL Configuration → Redirect URLs.
+
+## Plans & billing
+
+Three real, billed plans (`src/lib/plans.ts` is the single source of truth for
+prices/limits/copy):
+
+| Plan | Price | Limit |
+| --- | --- | --- |
+| Free | ₹0 | 2 generations/day, for a 17-day trial from signup |
+| Pro | ₹49 | 70 generations / 30 days |
+| Ultimate | ₹99 | 120 generations / 30 days |
+
+- Paid plans are a **manual one-time charge** via Razorpay Standard Checkout,
+  not an auto-renewing subscription — Standard Checkout has no recurring
+  billing. Paying activates a fresh 30-day window immediately (replacing, not
+  stacking, any existing window); the user pays again once it lapses.
+- A new signup lands on `/app/welcome` before their real destination — pick
+  Free (start the trial) or pay for Pro/Ultimate immediately. Self-skips for
+  any account older than 5 minutes.
+- Quota is enforced server-side (`src/lib/usage.ts`, `generation_log` +
+  `user_plans` tables) and only rations the **shared** key — a user's own
+  BYOK key costs this deployment nothing, so it's never rationed. Hitting the
+  limit produces **no fallback output at all** (not even a demo-mode prompt):
+  the UI shows a "Plan limit reached" card with an Upgrade link, or, if a
+  prior result exists, keeps it visible with an explanatory banner instead.
+- Settings → Plan & billing shows all 3 plans side by side with the current
+  one highlighted and a real checkout button to switch.
+- A trial-days-left banner is shown app-wide to Free-trial users.
 
 ## Provider architecture
 
 Two independent concepts, often confused in prompt tools:
 
 - **Generation provider** — the model API SignalPrompt itself calls to *write*
-  a prompt (`src/lib/ai/provider.ts` → `src/lib/ai/generate.ts`, Anthropic
-  Claude today). Server-only; the key never reaches the browser.
+  a prompt (`src/lib/ai/provider.ts` → `src/lib/ai/generate.ts`). Server-only;
+  no key ever reaches the browser. The *shared* provider (OpenRouter, then
+  Ollama Cloud, then Anthropic — first one configured) is what every
+  signed-in user without their own BYOK key generates against, rationed per
+  their plan. A signed-in user can instead save their own key for any of 9
+  providers in Settings ("bring your own key") — AES-256-GCM encrypted at
+  rest (`src/lib/crypto/secret-box.ts`), decrypted only inside the Server
+  Action that calls the provider, and never rationed.
 - **Target model** — the tool the *generated prompt is written for* (Claude,
   Claude Code, ChatGPT, Llama, Ollama, other), a plain config value in
   `src/lib/prompt-engine`. Selecting "Claude Code" as the target never
@@ -67,30 +103,33 @@ Two independent concepts, often confused in prompt tools:
   explicitly instructed that it is only writing text, not performing the task.
 
 `src/lib/generation.ts` is the single call site the UI uses: it tries the
-configured provider via a Server Action, and falls back to the deterministic
-demo engine (`lib/prompt-engine/generate.ts`) on any failure — missing
-credentials, auth rejection, rate limit, timeout, network error, or an
-unparseable response — surfacing a toast that says which, never silently.
-
-A signed-in user can optionally set their own generation-provider API key in
-Settings ("bring your own key"). It's AES-256-GCM encrypted at rest
-(`src/lib/crypto/secret-box.ts`) with a server-only key, decrypted only inside
-the Server Action that calls the provider, and overrides the shared
-`OLLAMA_API_KEY`/`ANTHROPIC_API_KEY` for that user's generations only.
+resolved provider (shared or BYOK) via a Server Action, logs which key paid
+for the call and its real cost when the provider reports one (shown to the
+user — "Generated using your own API key" vs "...the shared key — cost:
+$0.00XX"), and falls back to the deterministic demo engine
+(`lib/prompt-engine/generate.ts`) on any provider failure that *isn't* a
+plan-limit block — missing credentials, auth rejection, rate limit, timeout,
+network error, or an unparseable response — surfacing a toast that says
+which, never silently.
 
 ## Project layout
 
 - `src/lib/prompt-engine/` — provider-independent generation engine: context
-  normalization, category profiles, target-model adaptation, assembly,
-  validation. Pure functions, unit-tested.
+  normalization, category profiles (including Chatbot/Voicebot/Writing
+  assistant/Code assistant), target-model adaptation, assembly, validation.
+  Pure functions, unit-tested.
 - `src/lib/session-import.ts` — parses a pasted/uploaded AI chat session
   export (ChatGPT's `conversations.json`, a generic `[{role, content}]`
   array, or a plain pasted conversation) into clean transcript text, used by
   the "Import session" source tab. Pure, unit-tested.
 - `src/lib/ai/` — the generation provider boundary (`provider.ts`) and the
   real-generation service built on it (`generate.ts`), reached only through
-  `generate-action.ts` (a Server Action).
+  `generate-action.ts` (a Server Action), which also enforces the plan quota.
 - `src/lib/generation.ts` — provider-or-demo orchestrator the UI calls.
+- `src/lib/plans.ts` / `usage.ts` — plan definitions and quota
+  checking/consumption (server-only).
+- `src/lib/razorpay.ts` — server-only order creation + HMAC-SHA256 payment
+  signature verification, reached only through `/api/razorpay/*`.
 - `src/lib/supabase/` — browser/server Supabase clients, the session-refresh
   proxy, and the `prompts`/`preferences` repositories (auth-checked server-side,
   never trusting a client-supplied user id).
@@ -110,25 +149,33 @@ the Server Action that calls the provider, and overrides the shared
   every generation in that project includes them without retyping, and a
   newly generated prompt is auto-tagged with the selected project on save.
 - `src/store/workspace-store.ts` — Zustand store wiring the workspace UI to
-  the engine.
-- `src/app/` — routes: `/` marketing, `/app` workspace, `/app/history` saved
-  prompts, `/app/usage`, `/templates`, `/settings`, `/pricing`, `/login`,
-  `/signup`, `/pricing`.
+  the engine. Also owns the local, per-signed-in-user-scoped draft autosave
+  (localStorage, never synced to an account) and its restore-on-load flow.
+- `src/app/` — routes: `/` marketing, `/pricing`, `/app` workspace,
+  `/app/welcome` post-signup plan choice, `/app/history` saved prompts,
+  `/app/settings` (includes Plan & billing and BYOK), `/app/team`,
+  `/app/templates`, `/app/usage`, `/app/payment-test` (temporary Razorpay
+  smoke-test page), `/login`, `/signup`, `/invite/[token]`.
+- `src/app/api/razorpay/` — `create-order` (derives price server-side from
+  `plans.ts` for a known plan, never trusts the client amount) and
+  `verify-payment` (HMAC signature check, activates the plan on success).
+- `src/app/api/plan/status/` — the signed-in user's current plan, usage, and
+  trial-days-left, read by the header badge and the trial banner.
 - `supabase/migrations/` — schema + RLS, applied manually (see above).
 
 ## Known limitations
 
 - No transcription or vision provider wired up — audio/image sources require
   a manual text description; the UI says so and never claims otherwise.
-- No billing — pricing page is informational only, nothing is charged.
-- The Anthropic provider path is implemented and unit tested against mocked
-  responses but has not been exercised against a real Anthropic key. The
-  Ollama Cloud path *has* been verified live — see
-  `src/lib/ai/generate.live.test.ts` (skipped unless a provider key is present
-  in the environment running the test; run with
-  `OLLAMA_API_KEY=... npx vitest run src/lib/ai/generate.live.test.ts`).
-- BYOK encryption/decryption is unit tested (`src/lib/crypto/secret-box.test.ts`)
-  and the UI's signed-out gating is covered by Playwright
-  (`tests/e2e/settings.spec.ts`), but the full save → generate-with-your-key →
-  remove flow hasn't been exercised against a real signed-in account yet — no
-  authenticated test user exists in the e2e suite to drive it.
+- Paid plans are a manual one-time charge, not an auto-renewing subscription
+  — see Plans & billing above. Real recurring billing would need Razorpay's
+  Subscriptions API, a separate integration from the Standard Checkout here.
+- International cards are disabled on the Razorpay account (a
+  merchant-dashboard setting, not a code limitation).
+- A user who signs up requiring email confirmation, then later logs in
+  manually via `/login` rather than clicking the confirmation link, doesn't
+  see the `/app/welcome` plan-choice screen — only the immediate-session and
+  confirm-link paths route through it.
+- The BYOK save → generate-with-your-key → remove flow is unit/e2e tested in
+  isolation but hasn't been exercised end-to-end against a real signed-in
+  account for every one of the 9 providers.
