@@ -7,7 +7,7 @@ import { checkRateLimit } from "./rate-limit";
 import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { checkAndConsumeQuota, recordGenerationCost } from "@/lib/usage";
+import { checkAndConsumeQuota, checkFeatureGates, getPlanStatus, recordGenerationCost } from "@/lib/usage";
 import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -15,7 +15,11 @@ import type { Database } from "@/lib/supabase/types";
 
 export type GenerationOutcome =
   | { ok: true; prompt: GeneratedPrompt; usage: GenerationUsage }
-  | { ok: false; kind: ProviderErrorKind | "trial_expired" | "quota_exceeded"; message: string };
+  | {
+      ok: false;
+      kind: ProviderErrorKind | "trial_expired" | "quota_exceeded" | "too_many_sources" | "category_locked";
+      message: string;
+    };
 
 async function requesterKey(): Promise<string> {
   const h = await headers();
@@ -37,26 +41,38 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
     return { ok: false, kind: "not_configured", message: "No AI provider is configured." };
   }
 
-  // Plan quotas only apply to the shared provider — a user's own BYOK key
-  // costs this deployment nothing, so it's never rationed. Captured outside
-  // this block so the real cost can be recorded on this same row once the
-  // provider call below actually completes.
+  // Feature gates (source count, category) apply regardless of override —
+  // they gate the *product* by plan tier, not who's paying for the AI call.
+  // Plan quotas, below, only apply to the shared provider — a user's own
+  // BYOK key costs this deployment nothing, so it's never rationed.
   let billingLog: { supabase: SupabaseClient<Database>; logId: string } | null = null;
-  if (!override && isSupabaseConfigured()) {
+  if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      const quota = await checkAndConsumeQuota(supabase, user);
-      if (!quota.allowed) {
+      const status = await getPlanStatus(supabase, user);
+      const gate = checkFeatureGates(status.planId, options.sources.length, options.config.category);
+      if (!gate.allowed) {
         const message =
-          quota.reason === "trial_expired"
-            ? TRIAL_ENDED_MESSAGE
-            : "You've used all of this period's generations on your plan.";
-        return { ok: false, kind: quota.reason, message };
+          gate.reason === "too_many_sources"
+            ? "Your plan's source limit is lower than the number of sources attached — remove some, or upgrade for more."
+            : "This category is available on Pro and Ultimate — pick a Free category, or upgrade.";
+        return { ok: false, kind: gate.reason, message };
       }
-      billingLog = { supabase, logId: quota.logId };
+
+      if (!override) {
+        const quota = await checkAndConsumeQuota(supabase, user, status);
+        if (!quota.allowed) {
+          const message =
+            quota.reason === "trial_expired"
+              ? TRIAL_ENDED_MESSAGE
+              : "You've used all of this period's generations on your plan.";
+          return { ok: false, kind: quota.reason, message };
+        }
+        billingLog = { supabase, logId: quota.logId };
+      }
     }
   }
 

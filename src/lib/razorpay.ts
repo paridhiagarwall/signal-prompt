@@ -46,3 +46,24 @@ export function verifyPaymentSignature(orderId: string, paymentId: string, signa
   if (expectedBuf.length !== actualBuf.length) return false;
   return timingSafeEqual(expectedBuf, actualBuf);
 }
+
+export function isRazorpayWebhookConfigured(): boolean {
+  return Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+}
+
+/** Webhook payloads use a DIFFERENT signing scheme than the checkout flow
+ * above: HMAC-SHA256 of the raw request body (not order_id|payment_id),
+ * keyed by a separate secret issued when the webhook is registered in the
+ * Razorpay Dashboard — never the same value as RAZORPAY_KEY_SECRET. Must be
+ * run against the exact raw bytes of the request body, before any JSON
+ * parsing, or the signature will never match. */
+export function verifyWebhookSignature(rawBody: string, signature: string): boolean {
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  if (!secret) throw new Error("Razorpay webhook is not configured (RAZORPAY_WEBHOOK_SECRET missing).");
+
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  const expectedBuf = Buffer.from(expected, "hex");
+  const actualBuf = Buffer.from(signature, "hex");
+  if (expectedBuf.length !== actualBuf.length) return false;
+  return timingSafeEqual(expectedBuf, actualBuf);
+}

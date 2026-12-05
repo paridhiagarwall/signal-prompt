@@ -1,29 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
-import type { PlanStatusResult } from "@/app/api/plan/status/route";
+import { usePlanStatus } from "@/lib/use-plan-status";
 
 /** Shown only to a signed-in Free-trial user, anywhere inside the /app shell
  * — days-left while the trial is running, a harder nudge once it's expired.
  * Silent for Pro/Ultimate and for anyone not yet resolved. */
 export function TrialBanner() {
-  const [status, setStatus] = useState<PlanStatusResult | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/plan/status")
-      .then((res) => res.json())
-      .then((data: PlanStatusResult) => {
-        if (!cancelled) setStatus(data);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { status } = usePlanStatus();
 
   if (!status || status.planId !== "free") return null;
 

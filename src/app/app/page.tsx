@@ -12,6 +12,7 @@ import { consumeRestorableDraftFlag, useWorkspaceStore } from "@/store/workspace
 import { getTemplate } from "@/lib/templates";
 import { DEFAULT_PROMPT_CONFIG } from "@/lib/prompt-engine";
 import { getSettings } from "@/lib/storage/settings";
+import { usePlanStatus } from "@/lib/use-plan-status";
 
 function WorkspaceInner() {
   const searchParams = useSearchParams();
@@ -25,6 +26,8 @@ function WorkspaceInner() {
   const clearNotice = useWorkspaceStore((s) => s.clearNotice);
   const draftHydrated = useWorkspaceStore((s) => s.draftHydrated);
   const appliedTemplate = useRef<string | null>(null);
+  const { status: planStatus } = usePlanStatus();
+  const planId = planStatus?.planId ?? null;
 
   useEffect(() => {
     if (!lastNotice) return;
@@ -68,11 +71,19 @@ function WorkspaceInner() {
     const templateId = searchParams.get("template");
     if (!templateId || appliedTemplate.current === templateId) return;
     const template = getTemplate(templateId);
-    if (template) {
-      loadTemplate(template);
+    if (!template) return;
+    // Mirrors the lock shown in TemplatesBrowser — a direct ?template= link
+    // shouldn't bypass it. Not a security boundary (templates are just
+    // canned starter text, no AI call happens from loading one), so this is
+    // a product-consistency check, not a cost/content gate.
+    if (template.tier === "pro" && planId === "free") {
+      toast.error("This template is available on Pro and Ultimate.");
       appliedTemplate.current = templateId;
+      return;
     }
-  }, [searchParams, loadTemplate]);
+    loadTemplate(template);
+    appliedTemplate.current = templateId;
+  }, [searchParams, loadTemplate, planId]);
 
   const canGenerate = objective.trim().length > 0 || sources.length > 0;
 

@@ -5,6 +5,11 @@ export interface PromptTemplate {
   title: string;
   description: string;
   category: PromptCategory;
+  /** "pro" templates are grayed out (not applied) on the Free plan — see
+   * research/04-india-pricing-plan.md §4/§6. UI-only gate: templates are
+   * just canned starter text, no AI call happens from selecting one, so
+   * there's no real cost/security boundary to enforce server-side here. */
+  tier: "free" | "pro";
   audience: string;
   /** Providers this template is especially well-suited for — coarse-grained,
    * not the specific model (that's picked separately in the workspace). */
@@ -18,6 +23,7 @@ export interface PromptTemplate {
 export const TEMPLATES: PromptTemplate[] = [
   {
     id: "saas-website",
+    tier: "free",
     title: "Build a SaaS website",
     description: "Scope and build a marketing site plus core app shell for a SaaS product.",
     category: "website-development",
@@ -32,6 +38,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "landing-page",
+    tier: "free",
     title: "Create a landing page",
     description: "A single, conversion-focused landing page for a launch or campaign.",
     category: "website-development",
@@ -46,6 +53,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "generate-prd",
+    tier: "free",
     title: "Generate a PRD",
     description: "Turn a feature idea into a structured product requirements document.",
     category: "prd",
@@ -60,6 +68,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "user-stories",
+    tier: "free",
     title: "Create user stories and acceptance criteria",
     description: "Break a feature down into a backlog of well-formed stories.",
     category: "user-stories",
@@ -74,6 +83,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "build-dashboard",
+    tier: "free",
     title: "Build a dashboard",
     description: "Design and implement a data dashboard with the key metrics that matter.",
     category: "application-development",
@@ -88,6 +98,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "screenshot-to-ui",
+    tier: "pro",
     title: "Convert a screenshot into UI requirements",
     description: "Turn a visual reference into implementation-ready UI requirements.",
     category: "ui-ux-design",
@@ -102,6 +113,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "mom-to-tasks",
+    tier: "pro",
     title: "Convert MoM into development tasks",
     description: "Turn meeting minutes into a concrete, assignable task list.",
     category: "application-development",
@@ -116,6 +128,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "idea-to-business-plan",
+    tier: "pro",
     title: "Turn a rough idea into a business plan",
     description: "Structure an early idea into a one-page business plan.",
     category: "research-analysis",
@@ -130,6 +143,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "debug-application",
+    tier: "pro",
     title: "Debug an application",
     description: "Diagnose and fix a real bug with a reproducible failure.",
     category: "debugging-testing",
@@ -144,6 +158,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "testing-strategy",
+    tier: "pro",
     title: "Generate a testing strategy",
     description: "Design a test plan appropriate to the feature's risk profile.",
     category: "debugging-testing",
@@ -158,6 +173,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "research-market",
+    tier: "free",
     title: "Research a market",
     description: "Scope a market research task with clear questions and evidence requirements.",
     category: "research-analysis",
@@ -172,6 +188,7 @@ export const TEMPLATES: PromptTemplate[] = [
   },
   {
     id: "refactor-codebase",
+    tier: "pro",
     title: "Refactor an existing codebase",
     description: "Plan and execute a behavior-preserving refactor.",
     category: "application-development",

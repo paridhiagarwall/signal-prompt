@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isRazorpayConfigured, verifyPaymentSignature } from "@/lib/razorpay";
-import { isPaidPlanId } from "@/lib/plans";
-import { paidPlanExpiry } from "@/lib/usage";
+import { finalizePaidOrder, markOrderFailed } from "@/lib/usage";
 
 export interface VerifyPaymentResult {
   verified: boolean;
@@ -47,33 +46,24 @@ export async function POST(request: Request): Promise<NextResponse<VerifyPayment
     return NextResponse.json({ verified: false, error: "Missing payment fields." }, { status: 400 });
   }
 
+  // RLS on `payments` (auth.uid() = user_id) already scopes everything below
+  // to this user's own rows — this route runs as their own session, never a
+  // service-role client, so there's no separate ownership check to add.
   const signatureMatches = verifyPaymentSignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
   if (!signatureMatches) {
-    await supabase
-      .from("payments")
-      .update({ status: "failed", razorpay_payment_id })
-      .eq("razorpay_order_id", razorpay_order_id)
-      .eq("user_id", user.id);
+    await markOrderFailed(supabase, { razorpayOrderId: razorpay_order_id, razorpayPaymentId: razorpay_payment_id });
     return NextResponse.json({ verified: false, error: "Payment signature did not match." }, { status: 400 });
   }
 
-  const { data: updated, error: updateError } = await supabase
-    .from("payments")
-    .update({ status: "paid", razorpay_payment_id, verified_at: new Date().toISOString() })
-    .eq("razorpay_order_id", razorpay_order_id)
-    .eq("user_id", user.id)
-    .select("plan_id")
-    .maybeSingle();
-  if (updateError) {
+  // Shared with the webhook (src/app/api/razorpay/webhook/route.ts) — the
+  // ONE place that marks an order paid and activates its plan, so a webhook
+  // delivery racing this call can never double-extend plan_expires_at.
+  const result = await finalizePaidOrder(supabase, {
+    razorpayOrderId: razorpay_order_id,
+    razorpayPaymentId: razorpay_payment_id,
+  });
+  if (!result.ok) {
     return NextResponse.json({ verified: false, error: "Payment verified but could not be recorded." }, { status: 500 });
-  }
-
-  if (updated?.plan_id && isPaidPlanId(updated.plan_id)) {
-    const expiresAt = paidPlanExpiry();
-    await supabase.from("user_plans").upsert(
-      { user_id: user.id, plan_id: updated.plan_id, started_at: new Date().toISOString(), expires_at: expiresAt.toISOString() },
-      { onConflict: "user_id" }
-    );
   }
 
   return NextResponse.json({ verified: true, error: null });
