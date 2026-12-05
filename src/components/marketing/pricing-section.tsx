@@ -33,8 +33,9 @@ const TIERS: {
     features: [
       `${PLANS.pro.limit} AI generations per month`,
       "Everything in the free trial",
-      "Saved prompt versions & history",
-      "Priority template updates",
+      `Up to ${PLANS.pro.maxSources} sources per prompt`,
+      "Full version history & restore",
+      "All 12 templates, all 15 categories",
     ],
     highlighted: true,
   },
@@ -44,8 +45,7 @@ const TIERS: {
     features: [
       `${PLANS.ultimate.limit} AI generations per month`,
       "Everything in Pro",
-      "Larger multi-source context per prompt",
-      "Early access to new categories",
+      "Unlimited sources per prompt",
     ],
     highlighted: false,
   },

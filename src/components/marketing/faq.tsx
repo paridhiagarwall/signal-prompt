@@ -1,3 +1,5 @@
+import { PLANS, TRIAL_DAYS } from "@/lib/plans";
+
 const FAQS = [
   {
     q: "Do I need an account to try it?",
@@ -5,7 +7,7 @@ const FAQS = [
   },
   {
     q: "How much does it cost?",
-    a: "Every new account starts on a 17-day free trial — 2 AI generations a day, no card needed. After that (or sooner, if you want more), Pro is ₹49 for 70 generations and Ultimate is ₹99 for 120, each covering 30 days. Switching plans is a one-time payment, not a recurring subscription yet — you pay again once your 30 days are up.",
+    a: `Every new account starts on a ${TRIAL_DAYS}-day free trial — ${PLANS.free.limit} AI generations a day, no card needed. After that (or sooner, if you want more), Pro is ₹${PLANS.pro.priceRupees}/month (or ₹${PLANS.pro.priceRupeesAnnual}/year) for ${PLANS.pro.limit} generations, and Ultimate is ₹${PLANS.ultimate.priceRupees}/month (or ₹${PLANS.ultimate.priceRupeesAnnual}/year) for ${PLANS.ultimate.limit}. Switching plans is a one-time payment, not a recurring subscription yet — you pay again once your window lapses.`,
   },
   {
     q: "What happens once I use up my trial or plan?",
@@ -29,9 +31,20 @@ const FAQS = [
   },
 ];
 
+const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
 export function Faq() {
   return (
     <section id="faq" className="border-b border-border bg-stone/40 py-20">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }} />
       <div className="mx-auto max-w-3xl px-5 lg:max-w-4xl 2xl:max-w-5xl">
         <h2 className="font-heading text-3xl text-foreground sm:text-4xl">
           Frequently asked questions
