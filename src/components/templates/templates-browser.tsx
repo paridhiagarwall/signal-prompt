@@ -93,7 +93,9 @@ export function TemplatesBrowser({ getTemplateHref }: { getTemplateHref: (templa
                   </Badge>
                 )}
               </div>
-              <h3 className="mt-3 text-base font-semibold text-foreground">{template.title}</h3>
+              <Link href={`/templates/${template.id}`} className="mt-3 block w-fit">
+                <h3 className="text-base font-semibold text-foreground hover:text-primary">{template.title}</h3>
+              </Link>
               <p className="mt-1.5 text-sm text-muted-foreground">{template.description}</p>
               <p className="mt-3 rounded-lg bg-stone/60 p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
                 {template.preview}

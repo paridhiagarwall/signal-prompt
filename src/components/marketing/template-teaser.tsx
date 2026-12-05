@@ -37,28 +37,30 @@ export function TemplateTeaser() {
         <RevealGroup className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((template) => (
             <RevealItem key={template.id}>
-              <Link
-                href={
-                  signedIn
-                    ? `/app?template=${template.id}`
-                    : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
-                }
-                className="group flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
-              >
+              <div className="group flex h-full flex-col rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50">
                 <Badge variant="outline" className="w-fit text-[10px]">
                   {PROMPT_CATEGORY_LABELS[template.category]}
                 </Badge>
-                <h3 className="mt-3 text-base font-semibold text-foreground">
-                  {template.title}
-                </h3>
+                <Link href={`/templates/${template.id}`} className="mt-3 block">
+                  <h3 className="text-base font-semibold text-foreground hover:text-primary">
+                    {template.title}
+                  </h3>
+                </Link>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
                   {template.description}
                 </p>
-                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+                <Link
+                  href={
+                    signedIn
+                      ? `/app?template=${template.id}`
+                      : `/signup?next=${encodeURIComponent(`/app?template=${template.id}`)}`
+                  }
+                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary"
+                >
                   Use template
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
+                </Link>
+              </div>
             </RevealItem>
           ))}
         </RevealGroup>

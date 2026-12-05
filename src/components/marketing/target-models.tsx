@@ -1,20 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { PROVIDERS } from "@/lib/prompt-engine";
+import { PROVIDER_NOTES } from "@/lib/provider-notes";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
-
-const PROVIDER_NOTES: Record<string, string> = {
-  openai: "Separated instructions, context, goals, and response format.",
-  anthropic: "Clear context, direct instructions, explicit constraints.",
-  google: "Full context used directly, not summarized away.",
-  meta: "Explicit, literal task instructions in a plain format.",
-  mistralai: "Concise, direct task framing with no extra preamble.",
-  deepseek: "Reasoning made explicit for multi-step tasks.",
-  "x-ai": "Direct, conversational instructions.",
-  qwen: "Explicit structure, native multilingual handling.",
-  amazon: "Compact instructions for a fast, cost-efficient model.",
-  microsoft: "Compact instructions for a small, efficient model.",
-};
 
 export function TargetModels() {
   return (
@@ -33,11 +22,16 @@ export function TargetModels() {
 
         <RevealGroup className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {PROVIDERS.map((provider) => (
-            <RevealItem key={provider.id} className="rounded-xl border border-border bg-card p-5">
-              <p className="text-base font-semibold text-foreground">{provider.label}</p>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-                {PROVIDER_NOTES[provider.id]}
-              </p>
+            <RevealItem key={provider.id}>
+              <Link
+                href={`/for/${provider.id}`}
+                className="block h-full rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50"
+              >
+                <p className="text-base font-semibold text-foreground">{provider.label}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {PROVIDER_NOTES[provider.id]}
+                </p>
+              </Link>
             </RevealItem>
           ))}
         </RevealGroup>
