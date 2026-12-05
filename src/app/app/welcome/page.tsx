@@ -6,7 +6,15 @@ import { Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
-import { PAID_PLAN_IDS, PLANS, TRIAL_DAYS, rupeesToPaise, type PaidPlanId } from "@/lib/plans";
+import {
+  PAID_PLAN_IDS,
+  PLANS,
+  TRIAL_DAYS,
+  priceForCycle,
+  rupeesToPaise,
+  type BillingCycle,
+  type PaidPlanId,
+} from "@/lib/plans";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
 
 /** Only an internal path is a safe post-choice redirect; anything else falls back to /app. */
@@ -25,6 +33,7 @@ function WelcomeInner() {
   const { user, loading } = useAuth();
   const next = safeNext(useSearchParams().get("next"));
   const [skipChecked, setSkipChecked] = useState(false);
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
   useEffect(() => {
     if (loading) return;
@@ -55,7 +64,24 @@ function WelcomeInner() {
         Start with a free {TRIAL_DAYS}-day trial, or go straight to Pro/Ultimate if you already know you'll need more.
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 inline-flex rounded-lg border border-border p-0.5 text-xs">
+        <button
+          type="button"
+          onClick={() => setCycle("monthly")}
+          className={cn("rounded-md px-3 py-1.5 font-medium", cycle === "monthly" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+        >
+          Monthly
+        </button>
+        <button
+          type="button"
+          onClick={() => setCycle("annual")}
+          className={cn("rounded-md px-3 py-1.5 font-medium", cycle === "annual" ? "bg-primary text-primary-foreground" : "text-muted-foreground")}
+        >
+          Annual · save ~25%
+        </button>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <div className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5">
           <p className="text-sm font-semibold text-foreground">{PLANS.free.name}</p>
           <p className="mt-2 text-2xl font-bold text-foreground">Free</p>
@@ -76,6 +102,7 @@ function WelcomeInner() {
 
         {PAID_PLAN_IDS.map((planId) => {
           const plan = PLANS[planId];
+          const price = priceForCycle(planId, cycle);
           return (
             <div
               key={planId}
@@ -86,13 +113,16 @@ function WelcomeInner() {
             >
               <p className="text-sm font-semibold text-foreground">{plan.name}</p>
               <p className="mt-2 text-2xl font-bold text-foreground">
-                ₹{plan.priceRupees}
-                <span className="text-xs font-normal text-muted-foreground"> / 30 days</span>
+                ₹{price}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {" "}
+                  / {cycle === "annual" ? "year" : "30 days"}
+                </span>
               </p>
               <ul className="mt-3 flex-1 space-y-1.5">
                 <li className="flex items-start gap-1.5 text-xs text-muted-foreground">
                   <Check className="mt-0.5 h-3 w-3 shrink-0 text-teal" />
-                  {plan.limit} generations / 30 days
+                  {plan.limit} generations / {cycle === "annual" ? "365 days" : "30 days"}
                 </li>
                 <li className="flex items-start gap-1.5 text-xs text-muted-foreground">
                   <Check className="mt-0.5 h-3 w-3 shrink-0 text-teal" />
@@ -101,10 +131,11 @@ function WelcomeInner() {
               </ul>
               <RazorpayCheckoutButton
                 className="mt-4 w-full"
-                amount={rupeesToPaise(plan.priceRupees)}
+                amount={rupeesToPaise(price)}
                 planId={planId as PaidPlanId}
-                label={`Pay ₹${plan.priceRupees} & continue`}
-                description={`SignalPrompt ${plan.name} — 30 days`}
+                billingCycle={cycle}
+                label={`Pay ₹${price} & continue`}
+                description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "365 days" : "30 days"}`}
                 onPaid={() => router.push(next)}
               />
             </div>
