@@ -192,11 +192,13 @@ export interface Database {
           id: string;
           user_id: string;
           created_at: string;
+          cost_usd: number | null;
         };
         Insert: {
           id?: string;
           user_id: string;
           created_at?: string;
+          cost_usd?: number | null;
         };
         Update: Partial<Database["public"]["Tables"]["generation_log"]["Insert"]>;
         Relationships: [];

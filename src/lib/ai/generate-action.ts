@@ -7,9 +7,11 @@ import { checkRateLimit } from "./rate-limit";
 import { resolveByokOverride } from "@/lib/supabase/byok-resolve";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { checkAndConsumeQuota } from "@/lib/usage";
+import { checkAndConsumeQuota, recordGenerationCost } from "@/lib/usage";
 import { TRIAL_ENDED_MESSAGE } from "@/lib/plans";
 import type { GeneratedPrompt } from "@/lib/prompt-engine";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
 
 export type GenerationOutcome =
   | { ok: true; prompt: GeneratedPrompt; usage: GenerationUsage }
@@ -36,7 +38,10 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
   }
 
   // Plan quotas only apply to the shared provider — a user's own BYOK key
-  // costs this deployment nothing, so it's never rationed.
+  // costs this deployment nothing, so it's never rationed. Captured outside
+  // this block so the real cost can be recorded on this same row once the
+  // provider call below actually completes.
+  let billingLog: { supabase: SupabaseClient<Database>; logId: string } | null = null;
   if (!override && isSupabaseConfigured()) {
     const supabase = await createClient();
     const {
@@ -51,6 +56,7 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
             : "You've used all of this period's generations on your plan.";
         return { ok: false, kind: quota.reason, message };
       }
+      billingLog = { supabase, logId: quota.logId };
     }
   }
 
@@ -67,6 +73,9 @@ export async function generateWithProviderAction(options: GenerateWithAIOptions)
 
   try {
     const { prompt, usage } = await generateWithAI(options, override);
+    if (billingLog) {
+      await recordGenerationCost(billingLog.supabase, billingLog.logId, usage.costUsd);
+    }
     return { ok: true, prompt, usage };
   } catch (err) {
     if (err instanceof ProviderError) {

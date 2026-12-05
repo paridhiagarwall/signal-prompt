@@ -69,12 +69,13 @@ export async function getPlanStatus(
 }
 
 export type QuotaCheck =
-  | { allowed: true }
+  | { allowed: true; logId: string }
   | { allowed: false; reason: "trial_expired" | "quota_exceeded" };
 
 /** Checks the limit and, if there's room, logs this generation immediately —
  * callers must only call this right before actually using the real provider,
- * never speculatively, since it consumes on check. */
+ * never speculatively, since it consumes on check. The returned logId's row
+ * has no cost yet — call recordGenerationCost() once the real call completes. */
 export async function checkAndConsumeQuota(
   supabase: SupabaseClient<Database>,
   user: User
@@ -83,10 +84,84 @@ export async function checkAndConsumeQuota(
   if (status.trialExpired) return { allowed: false, reason: "trial_expired" };
   if (status.used >= status.limit) return { allowed: false, reason: "quota_exceeded" };
 
-  await supabase.from("generation_log").insert({ user_id: user.id });
-  return { allowed: true };
+  const { data } = await supabase.from("generation_log").insert({ user_id: user.id }).select("id").single();
+  return { allowed: true, logId: data!.id };
+}
+
+/** Fills in the real cost on an already-logged generation, once the provider
+ * reports it. Best-effort — a failed update here never fails the generation
+ * itself, since the quota was already correctly consumed at insert time. */
+export async function recordGenerationCost(
+  supabase: SupabaseClient<Database>,
+  logId: string,
+  costUsd: number | null
+): Promise<void> {
+  if (costUsd == null) return;
+  await supabase.from("generation_log").update({ cost_usd: costUsd }).eq("id", logId);
 }
 
 export function paidPlanExpiry(from: Date = new Date()): Date {
   return new Date(from.getTime() + PAID_PERIOD_DAYS * 24 * 60 * 60 * 1000);
+}
+
+export interface ExpenseEntry {
+  id: string;
+  createdAt: string;
+  costUsd: number | null;
+}
+
+export interface ExpenseHistory {
+  totalUsd: number;
+  entries: ExpenseEntry[];
+}
+
+/** Shared-key generations only — a user's own BYOK key is never logged here
+ * (see checkAndConsumeQuota's caller), so this is genuinely this deployment's
+ * spend on that user's behalf, not their total usage. */
+export async function getExpenseHistory(
+  supabase: SupabaseClient<Database>,
+  user: User,
+  limit = 50
+): Promise<ExpenseHistory> {
+  const { data } = await supabase
+    .from("generation_log")
+    .select("id, created_at, cost_usd")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  const entries = (data ?? []).map((row) => ({ id: row.id, createdAt: row.created_at, costUsd: row.cost_usd }));
+  const totalUsd = entries.reduce((sum, e) => sum + (e.costUsd ?? 0), 0);
+  return { totalUsd, entries };
+}
+
+export interface PaymentEntry {
+  id: string;
+  createdAt: string;
+  planId: string | null;
+  amount: number;
+  currency: string;
+  status: string;
+}
+
+export async function getPaymentHistory(
+  supabase: SupabaseClient<Database>,
+  user: User,
+  limit = 20
+): Promise<PaymentEntry[]> {
+  const { data } = await supabase
+    .from("payments")
+    .select("id, created_at, plan_id, amount, currency, status")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    createdAt: row.created_at,
+    planId: row.plan_id,
+    amount: row.amount,
+    currency: row.currency,
+    status: row.status,
+  }));
 }

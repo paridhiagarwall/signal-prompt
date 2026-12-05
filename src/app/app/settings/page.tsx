@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound, Lock, TriangleAlert } from "lucide-react";
+import { Info, Trash2, Cloud, HardDrive, LogOut, Loader2, KeyRound, Lock, TriangleAlert, CreditCard, ChevronRight } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { getByokStatus, removeByokKey, saveByokKey, type ByokProviderId, type ByokStatus } from "@/lib/supabase/byok-repo";
-import { PlanBillingSection } from "@/components/app/plan-billing-section";
 
 const BYOK_PROVIDER_LABELS: Record<ByokProviderId, string> = {
   anthropic: "Anthropic",
@@ -235,7 +234,25 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {configured && <PlanBillingSection />}
+      {configured && (
+        <Link
+          href="/app/billing"
+          className="mt-6 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-6 transition-colors hover:border-primary/40"
+        >
+          <span className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+              <CreditCard className="h-4 w-4" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-foreground">Billing & usage</span>
+              <span className="block text-xs text-muted-foreground">
+                Your plan, generation costs, and payment history
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
 
       {configured && (
         <section className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
