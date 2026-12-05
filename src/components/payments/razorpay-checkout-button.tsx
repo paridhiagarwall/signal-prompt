@@ -45,6 +45,7 @@ export function RazorpayCheckoutButton({
   amount,
   currency = "INR",
   planId,
+  billingCycle,
   label,
   description,
   onPaid,
@@ -55,6 +56,8 @@ export function RazorpayCheckoutButton({
   currency?: string;
   /** "pro" | "ultimate" — activates that plan on verified payment. Omit for a one-off charge not tied to a plan. */
   planId?: "pro" | "ultimate";
+  /** Defaults to "monthly" server-side when planId is set and this is omitted. */
+  billingCycle?: "monthly" | "annual";
   label: string;
   description?: string;
   onPaid?: () => void;
@@ -74,7 +77,7 @@ export function RazorpayCheckoutButton({
       const res = await fetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ amount, currency, planId, receipt: `sp_${Date.now()}` }),
+        body: JSON.stringify({ amount, currency, planId, billingCycle, receipt: `sp_${Date.now()}` }),
       });
       const order: CreateOrderResult = await res.json();
       if (!res.ok || order.error || !order.orderId) {

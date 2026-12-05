@@ -16,7 +16,7 @@ export interface GenerationNotice {
 }
 
 export interface BlockedState {
-  reason: "trial_expired" | "quota_exceeded";
+  reason: "trial_expired" | "quota_exceeded" | "too_many_sources" | "category_locked";
   message: string;
 }
 
@@ -36,6 +36,8 @@ const USER_FACING_MESSAGE: Record<string, string> = {
   unknown: "AI generation failed unexpectedly.",
   trial_expired: TRIAL_ENDED_MESSAGE,
   quota_exceeded: "You've used all of this period's AI generations on your plan.",
+  too_many_sources: "Your plan's source limit is lower than the number of sources attached — remove some, or upgrade for more.",
+  category_locked: "This category is available on Pro and Ultimate — pick a Free category, or upgrade.",
 };
 
 export interface GenerateOptions {
@@ -57,7 +59,12 @@ export async function generatePrompt(options: GenerateOptions): Promise<Generati
     return { blocked: false, result: outcome.prompt, notice: { type: "info", message } };
   }
 
-  if (outcome.kind === "trial_expired" || outcome.kind === "quota_exceeded") {
+  if (
+    outcome.kind === "trial_expired" ||
+    outcome.kind === "quota_exceeded" ||
+    outcome.kind === "too_many_sources" ||
+    outcome.kind === "category_locked"
+  ) {
     return { blocked: true, reason: outcome.kind, message: USER_FACING_MESSAGE[outcome.kind] };
   }
 

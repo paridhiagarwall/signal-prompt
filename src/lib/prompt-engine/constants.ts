@@ -51,6 +51,20 @@ export const PROMPT_CATEGORY_GROUPS: { label: string; categories: PromptCategory
   },
 ];
 
+/** The 6 categories available on the Free plan (research/04-india-pricing-plan.md
+ * §4/§6) — Pro/Ultimate unlock all 15. Enforced in config-panel.tsx (disabled
+ * options) and server-side in generate-action.ts (category shapes the system
+ * prompt sent to the real paid provider, so it's a real cost/content boundary,
+ * not just a UI nicety). */
+export const FREE_CATEGORY_IDS: PromptCategory[] = [
+  "website-development",
+  "application-development",
+  "debugging-testing",
+  "marketing-content",
+  "writing-assistant",
+  "general",
+];
+
 export const DETAIL_LEVEL_LABELS: Record<DetailLevel, string> = {
   concise: "Concise",
   standard: "Standard",

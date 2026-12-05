@@ -24,6 +24,8 @@ import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 import { listProjects, type Project } from "@/lib/projects-library";
 import { addProjectMemory, listProjectMemory, removeProjectMemory, type MemoryFact } from "@/lib/project-memory-library";
+import { usePlanStatus } from "@/lib/use-plan-status";
+import { PLANS } from "@/lib/plans";
 
 const TABS: { value: InputSourceType | "session-import"; label: string; icon: typeof Mic }[] = [
   { value: "text", label: "Notes", icon: FileText },
@@ -53,6 +55,11 @@ export function InputPanel() {
   const sources = useWorkspaceStore((s) => s.sources);
   const objective = useWorkspaceStore((s) => s.objective);
   const setObjective = useWorkspaceStore((s) => s.setObjective);
+  const { status: planStatus } = usePlanStatus();
+  // Lenient while the plan hasn't resolved yet — the real limit is enforced
+  // server-side at generation time (generate-action.ts) regardless of what
+  // this client-side nudge allows, so briefly over-permissive here is safe.
+  const maxSources = planStatus?.planId ? PLANS[planStatus.planId].maxSources : Infinity;
 
   return (
     <div className="space-y-6">
@@ -82,16 +89,17 @@ export function InputPanel() {
           </TabsList>
 
           <TabsContent value="text" className="mt-4">
-            <TextSourceForm type="text" placeholder="Paste rough notes or an incomplete idea…" />
+            <TextSourceForm type="text" placeholder="Paste rough notes or an incomplete idea…" maxSources={maxSources} />
           </TabsContent>
           <TabsContent value="transcript" className="mt-4">
             <TextSourceForm
               type="transcript"
               placeholder="Paste a meeting transcript or minutes of meeting…"
+              maxSources={maxSources}
             />
           </TabsContent>
           <TabsContent value="session-import" className="mt-4">
-            <SessionImportForm />
+            <SessionImportForm maxSources={maxSources} />
           </TabsContent>
           <TabsContent value="audio" className="mt-4">
             <FileSourceForm
@@ -100,6 +108,7 @@ export function InputPanel() {
               maxSizeMb={25}
               hint="MP3, WAV, M4A, or OGG — up to 25MB"
               descriptionPlaceholder="No transcription provider is configured — paste the transcript or describe what's in the recording…"
+              maxSources={maxSources}
             />
           </TabsContent>
           <TabsContent value="image" className="mt-4">
@@ -110,6 +119,7 @@ export function InputPanel() {
               hint="PNG, JPG, or WEBP — up to 10MB"
               descriptionPlaceholder="No vision provider is configured — describe the screenshot's layout and content…"
               imagePreview
+              maxSources={maxSources}
             />
           </TabsContent>
           <TabsContent value="document" className="mt-4">
@@ -119,25 +129,31 @@ export function InputPanel() {
               maxSizeMb={15}
               hint="PDF, TXT, MD, or DOCX — up to 15MB"
               descriptionPlaceholder="Paste the relevant text, or summarize what this document contains…"
+              maxSources={maxSources}
             />
           </TabsContent>
           <TabsContent value="keywords" className="mt-4">
             <TextSourceForm
               type="keywords"
               placeholder="comma, separated, keywords, or, short, phrases"
+              maxSources={maxSources}
             />
           </TabsContent>
           <TabsContent value="existing-prompt" className="mt-4">
             <TextSourceForm
               type="existing-prompt"
               placeholder="Paste a prompt you've already written, to refine or adapt it…"
+              maxSources={maxSources}
             />
           </TabsContent>
         </Tabs>
       </div>
 
       <div className="space-y-3">
-        <Label>Added sources ({sources.length})</Label>
+        <Label>
+          Added sources ({sources.length}
+          {Number.isFinite(maxSources) ? ` / ${maxSources}` : ""})
+        </Label>
         <SourceList sources={sources} />
       </div>
     </div>
@@ -297,13 +313,25 @@ function ProjectMemoryPanel() {
   );
 }
 
-function TextSourceForm({ type, placeholder }: { type: InputSourceType; placeholder: string }) {
+function TextSourceForm({
+  type,
+  placeholder,
+  maxSources,
+}: {
+  type: InputSourceType;
+  placeholder: string;
+  maxSources: number;
+}) {
   const [value, setValue] = useState("");
   const addSource = useWorkspaceStore((s) => s.addSource);
 
   function handleAdd() {
     if (!value.trim()) {
       toast.error("Add some content before attaching this source.");
+      return;
+    }
+    if (useWorkspaceStore.getState().sources.length >= maxSources) {
+      toast.error(`Your plan allows up to ${maxSources} sources per prompt — remove one, or upgrade for more.`);
       return;
     }
     const count = useWorkspaceStore.getState().sources.filter((s) => s.type === type).length + 1;
@@ -333,7 +361,7 @@ const FORMAT_LABELS: Record<string, string> = {
   "plain-text": "plain text",
 };
 
-function SessionImportForm() {
+function SessionImportForm({ maxSources }: { maxSources: number }) {
   const [value, setValue] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -350,6 +378,10 @@ function SessionImportForm() {
   }
 
   function handleAdd() {
+    if (useWorkspaceStore.getState().sources.length >= maxSources) {
+      toast.error(`Your plan allows up to ${maxSources} sources per prompt — remove one, or upgrade for more.`);
+      return;
+    }
     const result = parseSessionImport(value);
     if ("error" in result) {
       toast.error(result.error);
@@ -418,6 +450,7 @@ function FileSourceForm({
   hint,
   descriptionPlaceholder,
   imagePreview = false,
+  maxSources,
 }: {
   type: InputSourceType;
   accept: string;
@@ -425,6 +458,7 @@ function FileSourceForm({
   hint: string;
   descriptionPlaceholder: string;
   imagePreview?: boolean;
+  maxSources: number;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState("");
@@ -437,6 +471,10 @@ function FileSourceForm({
     }
     if (!description.trim()) {
       toast.error("Add a short description — no automatic processing is configured for this file type.");
+      return;
+    }
+    if (useWorkspaceStore.getState().sources.length >= maxSources) {
+      toast.error(`Your plan allows up to ${maxSources} sources per prompt — remove one, or upgrade for more.`);
       return;
     }
     addSource(type, file.name, description.trim(), { name: file.name, size: file.size });

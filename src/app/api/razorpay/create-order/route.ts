@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createOrder, isRazorpayConfigured } from "@/lib/razorpay";
-import { isPaidPlanId, PLANS, rupeesToPaise } from "@/lib/plans";
+import { isBillingCycle, isPaidPlanId, priceForCycle, rupeesToPaise, type BillingCycle } from "@/lib/plans";
 
 export interface CreateOrderResult {
   orderId: string | null;
@@ -45,7 +45,7 @@ export async function POST(request: Request): Promise<NextResponse<CreateOrderRe
       { status: 400 }
     );
   }
-  const { amount, currency, receipt, planId } = (body ?? {}) as Record<string, unknown>;
+  const { amount, currency, receipt, planId, billingCycle } = (body ?? {}) as Record<string, unknown>;
   if (typeof receipt !== "string" || !receipt.trim()) {
     return NextResponse.json(
       { orderId: null, amount: null, currency: null, error: "receipt is required." },
@@ -58,13 +58,24 @@ export async function POST(request: Request): Promise<NextResponse<CreateOrderRe
       { status: 400 }
     );
   }
+  if (billingCycle !== undefined && (typeof billingCycle !== "string" || !isBillingCycle(billingCycle))) {
+    return NextResponse.json(
+      { orderId: null, amount: null, currency: null, error: "Unknown billing cycle." },
+      { status: 400 }
+    );
+  }
+  // Defaults to monthly when a plan is given without one — safe default,
+  // never silently charges the (longer, pricier) annual rate by omission.
+  const resolvedCycle: BillingCycle = billingCycle === "annual" ? "annual" : "monthly";
 
   // For a known plan, the price is derived server-side from PLANS — never
   // trusted from the client — so a tampered `amount` can't buy a plan cheap.
+  // This single number is already GST-inclusive (see research/04-india-pricing-plan.md §3) —
+  // no separate GST line item is sent to Razorpay.
   let resolvedAmount: number;
   let resolvedCurrency: string;
   if (planId) {
-    resolvedAmount = rupeesToPaise(PLANS[planId].priceRupees);
+    resolvedAmount = rupeesToPaise(priceForCycle(planId, resolvedCycle));
     resolvedCurrency = "INR";
   } else {
     if (!Number.isInteger(amount) || (amount as number) < 100) {
@@ -95,6 +106,7 @@ export async function POST(request: Request): Promise<NextResponse<CreateOrderRe
     receipt,
     status: "created",
     plan_id: (planId as string | undefined) ?? null,
+    billing_cycle: planId ? resolvedCycle : null,
   });
   if (insertError) {
     return NextResponse.json(

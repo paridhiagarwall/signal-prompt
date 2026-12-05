@@ -150,6 +150,7 @@ export interface Database {
           receipt: string;
           status: string;
           plan_id: string | null;
+          billing_cycle: string | null;
           created_at: string;
           verified_at: string | null;
         };
@@ -163,6 +164,7 @@ export interface Database {
           receipt: string;
           status?: string;
           plan_id?: string | null;
+          billing_cycle?: string | null;
           created_at?: string;
           verified_at?: string | null;
         };
@@ -175,6 +177,7 @@ export interface Database {
           plan_id: string;
           started_at: string;
           expires_at: string;
+          billing_cycle: string;
           updated_at: string;
         };
         Insert: {
@@ -182,6 +185,7 @@ export interface Database {
           plan_id: string;
           started_at?: string;
           expires_at: string;
+          billing_cycle?: string;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["user_plans"]["Insert"]>;

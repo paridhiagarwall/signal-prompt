@@ -52,6 +52,7 @@ import { createProject, deleteProject, listProjects, renameProject, type Project
 import { listPromptVersions, type PromptVersion } from "@/lib/prompt-versions-library";
 import { useWorkspaceStore, peekDraft, type DraftPreview } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
+import { usePlanStatus } from "@/lib/use-plan-status";
 
 export default function HistoryPage() {
   const router = useRouter();
@@ -102,6 +103,12 @@ export default function HistoryPage() {
   const [historyVersions, setHistoryVersions] = useState<PromptVersion[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [expandedVersion, setExpandedVersion] = useState<number | null>(null);
+  const { status: planStatus } = usePlanStatus();
+  const planId = planStatus?.planId ?? null;
+  /** Last 3 for Free, unlimited for Pro/Ultimate — UI-only gate (own data,
+   * already RLS-scoped to the user; no cost/security boundary to enforce
+   * server-side here). See research/05-razorpay-implementation-spec.md §3. */
+  const FREE_VERSION_HISTORY_LIMIT = 3;
 
   useEffect(() => {
     if (authLoading) return;
@@ -655,7 +662,8 @@ export default function HistoryPage() {
             </p>
           ) : (
             <ul className="space-y-2">
-              {historyVersions.map((v) => {
+              {(planId === "free" ? historyVersions.slice(0, FREE_VERSION_HISTORY_LIMIT) : historyVersions).map(
+                (v) => {
                 const isCurrent = historyTarget?.version === v.version;
                 const isExpanded = expandedVersion === v.version;
                 return (
@@ -704,6 +712,16 @@ export default function HistoryPage() {
                 );
               })}
             </ul>
+          )}
+          {planId === "free" && historyVersions.length > FREE_VERSION_HISTORY_LIMIT && (
+            <p className="mt-3 rounded-lg border border-dashed border-border px-3 py-2 text-center text-xs text-muted-foreground">
+              {historyVersions.length - FREE_VERSION_HISTORY_LIMIT} older version
+              {historyVersions.length - FREE_VERSION_HISTORY_LIMIT === 1 ? "" : "s"} hidden —{" "}
+              <Link href="/app/billing" className="font-medium text-primary">
+                upgrade to see full history
+              </Link>
+              .
+            </p>
           )}
         </DialogContent>
       </Dialog>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Lock } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,6 +19,7 @@ import {
   DETAIL_LEVELS,
   DETAIL_LEVEL_DESCRIPTIONS,
   DETAIL_LEVEL_LABELS,
+  FREE_CATEGORY_IDS,
   PROMPT_CATEGORY_GROUPS,
   PROMPT_CATEGORY_LABELS,
   getAdaptation,
@@ -26,11 +27,15 @@ import {
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { cn } from "@/lib/utils";
 import { ProviderModelPicker } from "./provider-model-picker";
+import { usePlanStatus } from "@/lib/use-plan-status";
 
 export function ConfigPanel() {
   const config = useWorkspaceStore((s) => s.config);
   const updateConfig = useWorkspaceStore((s) => s.updateConfig);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const { status: planStatus } = usePlanStatus();
+
+  const locksCategories = planStatus?.planId === "free";
 
   return (
     <div className="@container space-y-5">
@@ -59,11 +64,17 @@ export function ConfigPanel() {
               {PROMPT_CATEGORY_GROUPS.map((group) => (
                 <SelectGroup key={group.label}>
                   <SelectLabel>{group.label}</SelectLabel>
-                  {group.categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {PROMPT_CATEGORY_LABELS[category]}
-                    </SelectItem>
-                  ))}
+                  {group.categories.map((category) => {
+                    const locked = locksCategories && !FREE_CATEGORY_IDS.includes(category);
+                    return (
+                      <SelectItem key={category} value={category} disabled={locked}>
+                        <span className="flex items-center gap-1.5">
+                          {PROMPT_CATEGORY_LABELS[category]}
+                          {locked && <Lock className="h-3 w-3 text-muted-foreground" />}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectGroup>
               ))}
             </SelectContent>
