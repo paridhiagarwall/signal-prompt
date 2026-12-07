@@ -39,3 +39,13 @@ flowchart TB
     LocalStorage["Browser localStorage<br/>(guest / demo mode, no env vars)"]
     Browser -.no Supabase configured.-> LocalStorage
 ```
+
+## Notes
+
+- **Two independent concepts:** the *generation provider* (writes the prompt) and the *target model* (what the prompt is written for) never share a code path — confusing them is the most common misread of this diagram.
+- Demo mode has no server dependency at all: no provider key, no Supabase, no Razorpay — output comes from a deterministic local engine, visibly labeled.
+- A BYOK key is decrypted only inside the Server Action that calls its provider; it never sits decrypted anywhere else, and it is never counted against `generation_log`/`user_plans` quota.
+- `RAZORPAY_KEY_SECRET` never reaches the client; only the publishable `NEXT_PUBLIC_RAZORPAY_KEY_ID` does.
+
+---
+*Generated from the current codebase and README on 2026-12-07.*
