@@ -48,4 +48,4 @@ flowchart TB
 - `RAZORPAY_KEY_SECRET` never reaches the client; only the publishable `NEXT_PUBLIC_RAZORPAY_KEY_ID` does.
 
 ---
-*Generated from the current codebase and README on 2026-12-07.*
+*Generated from the current codebase and README on 2026-12-08.*

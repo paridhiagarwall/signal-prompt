@@ -10,7 +10,7 @@ A multimodal workspace that turns scattered input — voice, transcripts, screen
 
 - As a **guest**, I can generate a prompt with zero signup, in demo mode, saved to my browser only.
 - As a **Free user**, I get a 17-day trial with 2 generations/day, and my prompts/preferences sync across devices.
-- As a **Pro/Ultimate user**, I pay once via Razorpay and get a 30-day window with a higher generation limit, starting immediately.
+- As a **Pro/Ultimate user**, I subscribe via Razorpay (monthly or annual, auto-renewing) and get a higher generation limit, starting immediately; I can cancel anytime, no proration.
 - As a **BYOK user**, I save my own provider key in Settings so my usage never counts against the shared quota.
 - As a **new signup**, I land on `/app/welcome` to choose Free or pay before reaching the app, unless my account is already 5+ minutes old.
 
@@ -25,7 +25,7 @@ A multimodal workspace that turns scattered input — voice, transcripts, screen
 | FR-5 | Enforce generation quota server-side per plan (`generation_log`, `user_plans`) |
 | FR-6 | Never ration a user's own BYOK key |
 | FR-7 | On quota exhaustion, show an upgrade prompt — no fallback/demo output, no silent degrade |
-| FR-8 | One-time Razorpay charge activates a fresh 30-day window, replacing (not stacking) any existing one |
+| FR-8 | Razorpay Subscription (monthly or annual) activates the plan and auto-renews each cycle until cancelled; switching plan/cycle replaces the subscription immediately, not stacking |
 | FR-9 | Encrypt BYOK keys at rest (AES-256-GCM); decrypt only inside the Server Action calling the provider |
 | FR-10 | Enforce all Postgres access via Row Level Security, not app-layer trust |
 
@@ -38,7 +38,7 @@ A multimodal workspace that turns scattered input — voice, transcripts, screen
 
 In: Free/Pro/Ultimate plans, BYOK for 9 providers, demo mode, Supabase auth, Razorpay Subscriptions, India pricing, SEO pages.
 
-Out: recurring subscriptions, international cards, automated paywall-conversion audit.
+Out: international cards (blocked by Razorpay business-type eligibility, not a code gap — PayPal linking would be a separate integration), automated paywall-conversion audit.
 
 ## 6. Success metrics
 
@@ -48,9 +48,8 @@ Out: recurring subscriptions, international cards, automated paywall-conversion 
 
 ## 7. Open items
 
-- Paywall/conversion-flow audit (planned, not started).
-- `/app/welcome` edge-case gap (known, unresolved).
-- API key rotation (Razorpay/OpenRouter) pending.
+- International cards: blocked by Razorpay account eligibility; linking PayPal for international collection not started.
+- `.claude/`/`skills-lock.json` repo hygiene, paywall/conversion-flow audit, `/app/welcome` edge case, and key rotation are all resolved — see README's own history for detail.
 
 ---
-*Generated from the current codebase and README on 2026-12-07.*
+*Generated from the current codebase and README on 2026-12-08.*

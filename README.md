@@ -184,12 +184,9 @@ which, never silently.
   Subscriptions rollout keeps that fixed window, unchanged, until it
   naturally expires — it's not force-migrated and can't renew through the
   old flow anymore, since checkout now always creates a Subscription.
-- International cards are disabled on the Razorpay account (a
-  merchant-dashboard setting, not a code limitation).
-- A user who signs up requiring email confirmation, then later logs in
-  manually via `/login` rather than clicking the confirmation link, doesn't
-  see the `/app/welcome` plan-choice screen — only the immediate-session and
-  confirm-link paths route through it.
+- International cards are blocked by Razorpay account eligibility (business
+  type), not a code limitation; linking a PayPal account for international
+  collection is possible but not implemented.
 - The BYOK save → generate-with-your-key → remove flow is unit/e2e tested in
   isolation but hasn't been exercised end-to-end against a real signed-in
   account for every one of the 9 providers.

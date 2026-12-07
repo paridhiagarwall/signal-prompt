@@ -59,9 +59,7 @@ People who want to use AI models well lose time and quality writing prompts from
 
 ## 9. Known gaps (tracked, not hidden)
 
-- International cards currently off.
-- One remaining `/app/welcome` edge-case gap.
-- Paywall/conversion-flow audit not yet done.
+- International cards blocked by Razorpay account eligibility (business type), not a code gap; linking PayPal for international collection not started.
 
 ---
-*Generated from the current codebase and README on 2026-12-07. Source of truth for any conflict: the code itself.*
+*Generated from the current codebase and README on 2026-12-08. Source of truth for any conflict: the code itself.*
