@@ -4,6 +4,12 @@ From scattered context to AI-ready instructions. A multimodal prompt-generation
 workspace: bring voice notes, meeting transcripts, screenshots, documents, or
 rough ideas, pick a target AI model, and get a structured, editable prompt back.
 
+## Docs
+
+- [BRD](BRD.md) — business requirements
+- [PRD](PRD.md) — product requirements
+- [ARCHITECTURE](ARCHITECTURE.md) — system diagram
+
 ## Stack
 
 Next.js 16 (App Router, Turbopack, Cache Components), TypeScript (strict),
