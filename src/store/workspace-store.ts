@@ -177,6 +177,12 @@ interface WorkspaceState {
   loadTemplate: (template: PromptTemplate) => void;
   generate: () => Promise<void>;
   clearNotice: () => void;
+  /** Clears a stale `blocked` card left over from a previous generate()
+   * attempt — called when the workspace page remounts with a freshly
+   * fetched plan status, so a blocked card from before an upgrade doesn't
+   * keep showing after the user navigates back from billing. The next
+   * generate() call re-decides whether the (now current) plan still blocks. */
+  clearBlocked: () => void;
   updateResultMarkdown: (markdown: string) => void;
   loadSavedResult: (prompt: GeneratedPrompt) => void;
   reset: () => void;
@@ -306,6 +312,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   clearNotice: () => set({ lastNotice: null }),
+
+  clearBlocked: () => set({ blocked: null }),
 
   updateResultMarkdown: (markdown) =>
     set((state) =>
