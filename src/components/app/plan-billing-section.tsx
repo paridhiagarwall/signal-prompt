@@ -20,12 +20,12 @@ import {
   TRIAL_DAYS,
   TRIAL_ENDED_MESSAGE,
   priceForCycle,
-  rupeesToPaise,
   type BillingCycle,
   type PaidPlanId,
 } from "@/lib/plans";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
 import { refetchPlanStatus, usePlanStatus } from "@/lib/use-plan-status";
+import { toast } from "sonner";
 
 const PLAN_FEATURES: Record<PaidPlanId, string[]> = {
   pro: [
@@ -50,6 +50,27 @@ export function PlanBillingSection() {
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
   const [confirmTarget, setConfirmTarget] = useState<PaidPlanId | null>(null);
   const [confirmedPlans, setConfirmedPlans] = useState<Set<PaidPlanId>>(new Set());
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  async function handleCancelSubscription() {
+    setCancelling(true);
+    try {
+      const res = await fetch("/api/razorpay/cancel-subscription", { method: "POST" });
+      const result: { cancelled: boolean; error: string | null } = await res.json();
+      if (!res.ok || !result.cancelled) {
+        toast.error(result.error ?? "Could not cancel the subscription — try again shortly.");
+        return;
+      }
+      toast.success("Subscription cancelled — access continues until the end of this period.");
+      setCancelDialogOpen(false);
+      refetchPlanStatus();
+    } catch {
+      toast.error("Could not cancel the subscription — try again shortly.");
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   function handlePaid() {
     // Not a full reload — refetchPlanStatus() tells every mounted
@@ -83,7 +104,7 @@ export function PlanBillingSection() {
             {status
               ? status.trialExpired
                 ? TRIAL_ENDED_MESSAGE
-                : `Current plan: ${status.planName}. ${status.used} / ${status.limit} generations used this ${status.limitPeriod === "day" ? "day" : "period"}${status.planId === "free" && status.trialDaysLeft != null ? ` — ${status.trialDaysLeft} day${status.trialDaysLeft === 1 ? "" : "s"} left in your trial` : ""}.`
+                : `Current plan: ${status.planName}. ${status.used} / ${status.limit} generations used this ${status.limitPeriod === "day" ? "day" : "period"}${status.planId === "free" && status.trialDaysLeft != null ? ` — ${status.trialDaysLeft} day${status.trialDaysLeft === 1 ? "" : "s"} left in your trial` : ""}${status.windowEnd && status.autoRenews ? ` — ${status.cancelAtPeriodEnd ? `ends ${new Date(status.windowEnd).toLocaleDateString()}, won't renew` : `renews ${new Date(status.windowEnd).toLocaleDateString()}`}` : ""}.`
               : "Loading…"}
           </p>
         </div>
@@ -156,15 +177,25 @@ export function PlanBillingSection() {
                   </Button>
                 ) : (
                   <RazorpayCheckoutButton
+                    mode="subscription"
                     className="mt-3 w-full"
-                    amount={rupeesToPaise(price)}
                     planId={planId as PaidPlanId}
                     billingCycle={cycle}
                     label={`Switch to ${plan.name} — ₹${price}`}
-                    description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "365 days" : "30 days"}`}
+                    description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "annual" : "monthly"} subscription`}
                     onPaid={handlePaid}
                   />
                 )
+              )}
+
+              {isCurrent && planId !== "free" && status?.autoRenews && !status.cancelAtPeriodEnd && (
+                <Button
+                  variant="outline"
+                  className="mt-3 w-full"
+                  onClick={() => setCancelDialogOpen(true)}
+                >
+                  Cancel subscription
+                </Button>
               )}
             </div>
           );
@@ -172,9 +203,9 @@ export function PlanBillingSection() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        Switching to Pro or Ultimate is a one-time charge that activates a fresh {cycle === "annual" ? "365-day" : "30-day"} window
-        immediately — it replaces your current window rather than stacking, and there's no auto-renewal yet, so
-        you'll pay again once it lapses.
+        Pro and Ultimate auto-renew every {cycle === "annual" ? "year" : "month"} until cancelled. Switching plans
+        replaces your current subscription immediately — the remaining time on the old one isn&apos;t refunded or
+        carried over. Cancelling keeps your access until the end of the period you already paid for; it just won&apos;t renew.
       </p>
 
       <AlertDialog open={confirmTarget !== null} onOpenChange={(open) => !open && setConfirmTarget(null)}>
@@ -189,12 +220,49 @@ export function PlanBillingSection() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              onClick={() => {
+              onClick={async () => {
+                // Cancel the OLD subscription immediately (not at cycle
+                // end) before the new checkout button becomes available —
+                // otherwise both would keep renewing in Razorpay and the
+                // user gets double-charged next cycle. A legacy one-time-
+                // charge row (autoRenews false) has no Razorpay
+                // subscription to cancel, so this is skipped for it.
+                if (status?.autoRenews) {
+                  try {
+                    await fetch("/api/razorpay/cancel-subscription", {
+                      method: "POST",
+                      headers: { "content-type": "application/json" },
+                      body: JSON.stringify({ immediate: true }),
+                    });
+                  } catch {
+                    // Best-effort — the new subscription still gets created;
+                    // worst case support cancels the old one manually.
+                  }
+                }
                 if (confirmTarget) setConfirmedPlans((prev) => new Set(prev).add(confirmTarget));
                 setConfirmTarget(null);
               }}
             >
               Continue to payment
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={cancelDialogOpen} onOpenChange={(open) => !cancelling && setCancelDialogOpen(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel subscription?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {status?.windowEnd
+                ? `You'll keep access to ${status.planName} until ${new Date(status.windowEnd).toLocaleDateString()} — it just won't renew after that. No refund for the current period.`
+                : "Your subscription will stop renewing after the current period. No refund for the current period."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={cancelling}>Keep subscription</AlertDialogCancel>
+            <AlertDialogAction onClick={handleCancelSubscription} disabled={cancelling}>
+              {cancelling ? "Cancelling…" : "Cancel subscription"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
