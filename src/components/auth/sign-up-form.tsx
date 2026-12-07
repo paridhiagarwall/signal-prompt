@@ -18,7 +18,8 @@ function safeNext(value: string | null): string {
 }
 
 /** A brand-new signup goes through the plan-choice screen first, then on to
- * the real destination — unlike sign-in, which always goes straight there. */
+ * the real destination. (Sign-in detours here too, but only for a brand-new
+ * account's very first session — see welcomeDetour in sign-in-form.tsx.) */
 function welcomeDetour(finalNext: string): string {
   return `/app/welcome?next=${encodeURIComponent(finalNext)}`;
 }

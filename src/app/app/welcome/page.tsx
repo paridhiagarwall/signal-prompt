@@ -16,6 +16,8 @@ import {
   type PaidPlanId,
 } from "@/lib/plans";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
+import { isFreshAccount } from "@/lib/auth/fresh-account";
+import { usePlanStatus } from "@/lib/use-plan-status";
 
 /** Only an internal path is a safe post-choice redirect; anything else falls back to /app. */
 function safeNext(value: string | null): string {
@@ -23,17 +25,13 @@ function safeNext(value: string | null): string {
   return "/app";
 }
 
-/** A fresh signup is younger than this when they land here — anyone older
- * (e.g. an existing user who ends up back at this URL) skips straight past,
- * since this screen is only meant to be seen once, right after signing up. */
-const FRESH_ACCOUNT_WINDOW_MS = 5 * 60 * 1000;
-
 function WelcomeInner() {
   const router = useRouter();
   const { user, loading } = useAuth();
   const next = safeNext(useSearchParams().get("next"));
   const [skipChecked, setSkipChecked] = useState(false);
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
+  const { status: planStatus, loading: planLoading } = usePlanStatus();
 
   useEffect(() => {
     if (loading) return;
@@ -41,13 +39,23 @@ function WelcomeInner() {
       router.replace(`/login?next=${encodeURIComponent("/app/welcome")}`);
       return;
     }
-    const age = Date.now() - new Date(user.created_at).getTime();
-    if (age > FRESH_ACCOUNT_WINDOW_MS) {
+    if (!isFreshAccount(user.created_at)) {
+      router.replace(next);
+      return;
+    }
+    // Account age alone isn't enough: a user who already paid (e.g. hit
+    // browser-back or reopened the tab right after RazorpayCheckoutButton's
+    // onPaid navigated them on from here) would otherwise see this same
+    // "Choose your plan" screen again, with a live checkout button and no
+    // sign they're already on a paid plan. Wait for the plan-status fetch
+    // before deciding, rather than flashing the picker and then redirecting.
+    if (planLoading) return;
+    if (planStatus && planStatus.planId !== "free") {
       router.replace(next);
       return;
     }
     setSkipChecked(true);
-  }, [loading, user, next, router]);
+  }, [loading, user, next, router, planLoading, planStatus]);
 
   if (!skipChecked) {
     return (

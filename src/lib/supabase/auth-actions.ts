@@ -8,6 +8,11 @@ export interface AuthResult {
   error: string | null;
   /** True when sign-up succeeded but a confirmation email must be clicked before sign-in works. */
   needsEmailConfirmation?: boolean;
+  /** Set by sign-in on success — the signed-in user's `created_at` (ISO string).
+   * Lets the client tell a brand-new account's very first session (confirmed
+   * email, then signed in manually via /login instead of the confirmation
+   * link) apart from a returning user's ordinary sign-in, see sign-in-form.tsx. */
+  createdAt?: string;
 }
 
 // signUpWithPassword / signInWithPassword moved to src/app/api/auth/{sign-in,sign-up}/route.ts

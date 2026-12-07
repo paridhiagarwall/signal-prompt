@@ -29,10 +29,10 @@ export async function POST(request: Request): Promise<NextResponse<AuthResult>> 
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return NextResponse.json({ error: error.message });
 
-  const response = NextResponse.json<AuthResult>({ error: null });
+  const response = NextResponse.json<AuthResult>({ error: null, createdAt: data.user?.created_at });
   response.cookies.set(SESSION_COOKIE, Date.now().toString(), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
