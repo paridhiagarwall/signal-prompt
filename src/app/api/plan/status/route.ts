@@ -15,6 +15,8 @@ export interface PlanStatusResult {
   billingCycle: BillingCycle | null;
   trialExpired: boolean;
   trialDaysLeft: number | null;
+  autoRenews: boolean;
+  cancelAtPeriodEnd: boolean;
 }
 
 export async function GET(): Promise<NextResponse<PlanStatusResult>> {
@@ -28,6 +30,8 @@ export async function GET(): Promise<NextResponse<PlanStatusResult>> {
     billingCycle: null,
     trialExpired: false,
     trialDaysLeft: null,
+    autoRenews: false,
+    cancelAtPeriodEnd: false,
   };
 
   if (!isSupabaseConfigured()) return NextResponse.json(empty);
@@ -49,5 +53,7 @@ export async function GET(): Promise<NextResponse<PlanStatusResult>> {
     billingCycle: status.billingCycle,
     trialExpired: status.trialExpired,
     trialDaysLeft: status.trialDaysLeft,
+    autoRenews: status.autoRenews,
+    cancelAtPeriodEnd: status.cancelAtPeriodEnd,
   });
 }
