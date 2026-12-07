@@ -10,11 +10,22 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import type { AuthResult } from "@/lib/supabase/auth-actions";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { isFreshAccount } from "@/lib/auth/fresh-account";
 
 /** Only an internal path is a safe post-sign-in redirect; anything else falls back to /app. */
 function safeNext(value: string | null): string {
   if (value && value.startsWith("/") && !value.startsWith("//")) return value;
   return "/app";
+}
+
+/** Ordinarily sign-in goes straight to `next` — unlike sign-up, which always
+ * detours through /app/welcome first. The one exception: a brand-new
+ * account's very first session, when the user confirmed their email and
+ * then typed credentials at /login instead of clicking the confirmation
+ * link (which already detours through /app/welcome via /auth/callback).
+ * Without this, that path alone skipped the plan-choice screen entirely. */
+function welcomeDetour(finalNext: string): string {
+  return `/app/welcome?next=${encodeURIComponent(finalNext)}`;
 }
 
 function SignInFormInner() {
@@ -53,7 +64,8 @@ function SignInFormInner() {
     // AuthProvider, which lives in the root layout and never remounts on a
     // client-side route change) never saw it and still thinks no one's
     // signed in. Only a real page load makes it re-read the new session.
-    window.location.href = next;
+    const target = result.createdAt && isFreshAccount(result.createdAt) ? welcomeDetour(next) : next;
+    window.location.href = target;
   }
 
   return (
