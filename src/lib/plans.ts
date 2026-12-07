@@ -1,10 +1,13 @@
 /**
  * The 3 real, billed plans. Free is a time-boxed trial (not "free forever") —
  * after TRIAL_DAYS from signup, generation is blocked until the user pays for
- * Pro or Ultimate. Paid plans are a manual one-time charge that activates a
- * fixed-length window (30 days monthly, 365 days annual), NOT an
- * auto-renewing subscription (Standard Checkout has no recurring billing) —
- * the user re-pays after it lapses. See razorpay.ts.
+ * Pro or Ultimate. Paid plans are Razorpay Subscriptions (auto-renewing) as
+ * of the `pro`/`ultimate` subscription rollout — see razorpay.ts and
+ * usage.ts's finalizeSubscriptionCharge(). A user already on the older
+ * one-time-charge flow (fixed-length window, no renewal) keeps that window
+ * unchanged until it naturally expires; only new purchases go through
+ * Subscriptions now (see RAZORPAY_PLAN_ID_* below and create-order/route.ts's
+ * own comment on why it's still kept around for that transition).
  *
  * Prices/limits here are the India-domestic-anchored numbers from
  * research/04-india-pricing-plan.md, not a USD conversion — see that doc
@@ -65,6 +68,43 @@ export function isBillingCycle(value: string): value is BillingCycle {
 
 export function priceForCycle(planId: PaidPlanId, cycle: BillingCycle): number {
   return cycle === "annual" ? PLANS[planId].priceRupeesAnnual : PLANS[planId].priceRupees;
+}
+
+/** Razorpay Plan objects are created once in the Dashboard (their own ID
+ * space, immutable — a price change needs a new Plan object, not an edit)
+ * and pasted here as env vars, the same convention as RAZORPAY_KEY_ID. 4
+ * total: one per (paid plan × billing cycle). */
+const RAZORPAY_PLAN_ID_ENV: Record<PaidPlanId, Record<BillingCycle, string | undefined>> = {
+  pro: {
+    monthly: process.env.RAZORPAY_PLAN_ID_PRO_MONTHLY,
+    annual: process.env.RAZORPAY_PLAN_ID_PRO_ANNUAL,
+  },
+  ultimate: {
+    monthly: process.env.RAZORPAY_PLAN_ID_ULTIMATE_MONTHLY,
+    annual: process.env.RAZORPAY_PLAN_ID_ULTIMATE_ANNUAL,
+  },
+};
+
+export function razorpayPlanIdFor(planId: PaidPlanId, cycle: BillingCycle): string | undefined {
+  return RAZORPAY_PLAN_ID_ENV[planId][cycle];
+}
+
+/** All 4 Razorpay Plan IDs present — gates the subscription checkout path
+ * independently of isRazorpayConfigured(), since the key pair can be set
+ * while the Dashboard-side Plan objects are still being created. */
+export function isSubscriptionsConfigured(): boolean {
+  return PAID_PLAN_IDS.every((planId) =>
+    (["monthly", "annual"] as const).every((cycle) => Boolean(razorpayPlanIdFor(planId, cycle)))
+  );
+}
+
+/** Razorpay Subscriptions require a finite total_count — there's no literal
+ * "forever." These read as effectively unlimited to a user (10y monthly,
+ * 20y annual) while avoiding ever hitting Razorpay's "completed" status in
+ * practice. A subscription still renews every cycle until cancelled; this
+ * isn't a forced-renewal deadline. */
+export function totalCountFor(cycle: BillingCycle): number {
+  return cycle === "annual" ? 20 : 120;
 }
 
 /** Single source of truth for this copy — states the actual terms (2/day,
