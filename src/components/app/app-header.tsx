@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Menu, LogOut } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { PlanStatusResult } from "@/app/api/plan/status/route";
+import { usePlanStatus } from "@/lib/use-plan-status";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,24 +30,10 @@ import { signOut } from "@/lib/supabase/auth-actions";
 export function AppHeader() {
   const [navOpen, setNavOpen] = useState(false);
   const { user, loading } = useAuth();
-  const [planStatus, setPlanStatus] = useState<PlanStatusResult | null>(null);
-
-  useEffect(() => {
-    if (!user) {
-      setPlanStatus(null);
-      return;
-    }
-    let cancelled = false;
-    fetch("/api/plan/status")
-      .then((res) => res.json())
-      .then((data: PlanStatusResult) => {
-        if (!cancelled) setPlanStatus(data);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
+  // Shared with every other plan-gated UI in the app — picks up
+  // refetchPlanStatus() (e.g. right after a payment on Settings → Billing)
+  // without needing its own separate fetch or a page reload.
+  const { status: planStatus } = usePlanStatus();
 
   async function handleSignOut() {
     await signOut();
