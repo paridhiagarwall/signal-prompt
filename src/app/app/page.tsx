@@ -24,10 +24,22 @@ function WorkspaceInner() {
   const sources = useWorkspaceStore((s) => s.sources);
   const lastNotice = useWorkspaceStore((s) => s.lastNotice);
   const clearNotice = useWorkspaceStore((s) => s.clearNotice);
+  const clearBlocked = useWorkspaceStore((s) => s.clearBlocked);
   const draftHydrated = useWorkspaceStore((s) => s.draftHydrated);
   const appliedTemplate = useRef<string | null>(null);
   const { status: planStatus } = usePlanStatus();
   const planId = planStatus?.planId ?? null;
+
+  useEffect(() => {
+    // A `blocked` card is a snapshot of the last generate() attempt, not a
+    // live view of plan state — it can go stale if the user upgrades on
+    // /app/billing and navigates back here without generating again. Once
+    // this mount's own plan-status fetch resolves, drop any leftover
+    // blocked card so it doesn't claim to still apply to the current plan.
+    if (!planStatus) return;
+    clearBlocked();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planStatus]);
 
   useEffect(() => {
     if (!lastNotice) return;

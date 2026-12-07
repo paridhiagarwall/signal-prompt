@@ -28,6 +28,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DETAIL_LEVELS, PROMPT_CATEGORY_LABELS, type DetailLevel } from "@/lib/prompt-engine";
+import type { BlockedState } from "@/lib/generation";
+
+// `blocked` covers both quota exhaustion and plan feature gates (too many
+// sources, a locked category) — these aren't the same situation, so the
+// title must say which one applies instead of always claiming "Plan limit
+// reached" (that line was misleading a Free user who tripped a feature
+// gate without having touched their generation quota at all).
+const BLOCKED_TITLE: Record<BlockedState["reason"], string> = {
+  trial_expired: "Trial ended",
+  quota_exceeded: "Plan limit reached",
+  too_many_sources: "Too many sources",
+  category_locked: "Category locked",
+};
 import { useWorkspaceStore } from "@/store/workspace-store";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getPrompt, savePrompt } from "@/lib/prompt-library";
@@ -79,7 +92,7 @@ export function OutputPanel() {
           <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
             <AlertTriangle className="h-5 w-5" strokeWidth={1.5} />
           </span>
-          <p className="text-sm font-medium text-foreground">Plan limit reached</p>
+          <p className="text-sm font-medium text-foreground">{BLOCKED_TITLE[blocked.reason]}</p>
           <p className="max-w-xs text-sm text-muted-foreground">{blocked.message}</p>
           <Button asChild size="sm" className="mt-1">
             <Link href="/app/billing">Upgrade plan</Link>
