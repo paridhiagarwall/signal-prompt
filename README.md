@@ -15,7 +15,7 @@ rough ideas, pick a target AI model, and get a structured, editable prompt back.
 Next.js 16 (App Router, Turbopack, Cache Components), TypeScript (strict),
 Tailwind CSS v4, shadcn/ui (Radix, Nova preset), Lucide icons, Zustand,
 Supabase (Auth + Postgres + RLS), OpenRouter / Anthropic / Ollama Cloud (and 6
-more via BYOK) as generation providers, Razorpay (Standard Checkout), Vitest.
+more via BYOK) as generation providers, Razorpay (Subscriptions, auto-renewing), Vitest.
 
 ## Getting started
 
@@ -50,8 +50,9 @@ unauthenticated, demo-mode equivalent without env vars. Copy `.env.example` to
 | `ANTHROPIC_API_KEY` | No | Server-side only. Fallback shared provider, checked if neither of the above is set. |
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | No | Enables accounts and cloud-synced prompts/preferences. Without them, "Sign in" explains accounts aren't configured and the app stays fully usable as a guest, saving to `localStorage`. Both are safe for the browser — access is enforced by Postgres Row Level Security, not by keeping the key secret. |
 | `BYOK_ENCRYPTION_KEY` | No | Server-side only. 32-byte key, base64-encoded (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`). Enables the "Your own AI provider key" section in Settings — lets a signed-in user save a key for any of 9 providers (Anthropic, OpenAI, Google, OpenRouter, Groq, Ollama Cloud, Mistral, DeepSeek, xAI), one per provider, AES-256-GCM encrypted at rest. Requires Supabase to also be configured. |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | No | Server-side only. Enables real payments (Razorpay Standard Checkout) for the Pro/Ultimate plans. `KEY_SECRET` never reaches the client. |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | No | Server-side only. Enables real payments for the Pro/Ultimate plans. `KEY_SECRET` never reaches the client. |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | No | Same value as `RAZORPAY_KEY_ID` — needed client-side to open the checkout modal. Safe to expose (it's a publishable id, not a secret). |
+| `RAZORPAY_PLAN_ID_PRO_MONTHLY` / `_PRO_ANNUAL` / `_ULTIMATE_MONTHLY` / `_ULTIMATE_ANNUAL` | No | Server-side only. Razorpay Plan object ids, created once in the Dashboard. All 4 must be set for the (current) auto-renewing Subscriptions checkout to activate — see `.env.example`. |
 
 Without any provider key, generation runs the deterministic demo engine — same
 UI, visibly labeled "Demo mode".
@@ -72,10 +73,13 @@ prices/limits/copy):
 | Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days |
 | Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days |
 
-- Paid plans are a **manual one-time charge** via Razorpay Standard Checkout,
-  not an auto-renewing subscription — Standard Checkout has no recurring
-  billing. Paying activates a fresh 30-day window immediately (replacing, not
-  stacking, any existing window); the user pays again once it lapses.
+- Paid plans are **auto-renewing Razorpay Subscriptions** (monthly or
+  annual) — subscribing activates the plan immediately and it renews itself
+  each cycle until cancelled; cancelling is cancel-at-period-end (access
+  rides out the period already paid for, no proration). Switching plans
+  replaces the subscription immediately rather than stacking. (A user who
+  paid under the older one-time-charge flow before this rollout keeps that
+  fixed window unchanged until it naturally expires — see Known limitations.)
 - A new signup lands on `/app/welcome` before their real destination — pick
   Free (start the trial) or pay for Pro/Ultimate immediately. Self-skips for
   any account older than 5 minutes.
@@ -162,9 +166,12 @@ which, never silently.
   `/app/settings` (includes Plan & billing and BYOK), `/app/team`,
   `/app/templates`, `/app/usage`, `/app/payment-test` (temporary Razorpay
   smoke-test page), `/login`, `/signup`, `/invite/[token]`.
-- `src/app/api/razorpay/` — `create-order` (derives price server-side from
-  `plans.ts` for a known plan, never trusts the client amount) and
-  `verify-payment` (HMAC signature check, activates the plan on success).
+- `src/app/api/razorpay/` — `create-subscription`/`verify-subscription-payment`/
+  `cancel-subscription` (the current, auto-renewing flow; price lives in a
+  Razorpay Plan object, never trusted from the client) plus the legacy
+  `create-order`/`verify-payment` pair (kept running only for any
+  pre-rollout one-time-charge payment still in flight) and a shared
+  `webhook` handling both `payment.*` and `subscription.*` events.
 - `src/app/api/plan/status/` — the signed-in user's current plan, usage, and
   trial-days-left, read by the header badge and the trial banner.
 - `supabase/migrations/` — schema + RLS, applied manually (see above).
@@ -173,9 +180,10 @@ which, never silently.
 
 - No transcription or vision provider wired up — audio/image sources require
   a manual text description; the UI says so and never claims otherwise.
-- Paid plans are a manual one-time charge, not an auto-renewing subscription
-  — see Plans & billing above. Real recurring billing would need Razorpay's
-  Subscriptions API, a separate integration from the Standard Checkout here.
+- A user who paid under the older one-time-charge flow before the
+  Subscriptions rollout keeps that fixed window, unchanged, until it
+  naturally expires — it's not force-migrated and can't renew through the
+  old flow anymore, since checkout now always creates a Subscription.
 - International cards are disabled on the Razorpay account (a
   merchant-dashboard setting, not a code limitation).
 - A user who signs up requiring email confirmation, then later logs in

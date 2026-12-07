@@ -36,7 +36,7 @@ A multimodal workspace that turns scattered input — voice, transcripts, screen
 
 ## 5. Release scope — current
 
-In: Free/Pro/Ultimate plans, BYOK for 9 providers, demo mode, Supabase auth, Razorpay Standard Checkout, India pricing, SEO pages.
+In: Free/Pro/Ultimate plans, BYOK for 9 providers, demo mode, Supabase auth, Razorpay Subscriptions, India pricing, SEO pages.
 
 Out: recurring subscriptions, international cards, automated paywall-conversion audit.
 

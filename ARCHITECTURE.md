@@ -33,7 +33,7 @@ flowchart TB
     Server -->|RLS-enforced queries| Supabase
     Quota <--> Supabase
 
-    Razorpay["Razorpay<br/>Standard Checkout (one-time charge)"]
+    Razorpay["Razorpay<br/>Subscriptions (auto-renewing)"]
     PayHandler <-->|KEY_SECRET server-only| Razorpay
 
     LocalStorage["Browser localStorage<br/>(guest / demo mode, no env vars)"]
