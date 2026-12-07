@@ -4,7 +4,9 @@ import type { Database } from "./supabase/types";
 import {
   checkAndConsumeQuota,
   checkFeatureGates,
+  confirmSubscriptionCancellation,
   finalizePaidOrder,
+  finalizeSubscriptionCharge,
   getPlanStatus,
   paidPlanExpiry,
 } from "./usage";
@@ -286,5 +288,150 @@ describe("finalizePaidOrder: idempotency", () => {
       razorpayPaymentId: "pay_1",
     });
     expect(result).toEqual({ ok: false, alreadyProcessed: false });
+  });
+});
+
+describe("getPlanStatus: a legacy row with no auto_renews/cancel_at_period_end columns", () => {
+  it("defaults autoRenews/cancelAtPeriodEnd to false rather than throwing", async () => {
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    const supabase = createFakeSupabase({
+      user_plans: [
+        {
+          user_id: "u1",
+          plan_id: "pro",
+          started_at: new Date().toISOString(),
+          expires_at: future,
+          billing_cycle: "monthly",
+          // no razorpay_subscription_id / auto_renews / cancel_at_period_end —
+          // simulates a row written before migration 0014.
+        },
+      ],
+      generation_log: [],
+    });
+
+    const status = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+
+    expect(status.planId).toBe("pro");
+    expect(status.autoRenews).toBe(false);
+    expect(status.cancelAtPeriodEnd).toBe(false);
+  });
+});
+
+describe("finalizeSubscriptionCharge: idempotency per billing cycle", () => {
+  function seedSubscription() {
+    return createFakeSupabase({
+      subscriptions: [
+        {
+          user_id: "u1",
+          razorpay_subscription_id: "sub_1",
+          razorpay_plan_id: "plan_pro_monthly",
+          plan_id: "pro",
+          billing_cycle: "monthly",
+          status: "created",
+          current_period_end: null,
+          cancel_at_period_end: false,
+        },
+      ],
+      user_plans: [],
+    });
+  }
+
+  it("activates the plan on the first charge", async () => {
+    const supabase = seedSubscription();
+    const cycleEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    const result = await finalizeSubscriptionCharge(supabase, {
+      razorpaySubscriptionId: "sub_1",
+      currentPeriodEnd: cycleEnd,
+    });
+
+    expect(result).toEqual({ ok: true, alreadyProcessed: false });
+
+    const status = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+    expect(status.planId).toBe("pro");
+    expect(status.autoRenews).toBe(true);
+    expect(status.windowEnd).toEqual(cycleEnd);
+  });
+
+  it("is a no-op on a duplicate delivery for the SAME cycle — never re-extends expires_at", async () => {
+    const supabase = seedSubscription();
+    const cycleEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    await finalizeSubscriptionCharge(supabase, { razorpaySubscriptionId: "sub_1", currentPeriodEnd: cycleEnd });
+    const afterFirst = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+
+    // Simulates a retried webhook delivery for a cycle already recorded.
+    const second = await finalizeSubscriptionCharge(supabase, {
+      razorpaySubscriptionId: "sub_1",
+      currentPeriodEnd: cycleEnd,
+    });
+    const afterSecond = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+
+    expect(second).toEqual({ ok: true, alreadyProcessed: true });
+    expect(afterSecond.windowEnd).toEqual(afterFirst.windowEnd);
+  });
+
+  it("advances expires_at on a genuinely LATER cycle's charge", async () => {
+    const supabase = seedSubscription();
+    const firstCycleEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const secondCycleEnd = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
+
+    await finalizeSubscriptionCharge(supabase, { razorpaySubscriptionId: "sub_1", currentPeriodEnd: firstCycleEnd });
+    const second = await finalizeSubscriptionCharge(supabase, {
+      razorpaySubscriptionId: "sub_1",
+      currentPeriodEnd: secondCycleEnd,
+    });
+    const status = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+
+    expect(second).toEqual({ ok: true, alreadyProcessed: false });
+    expect(status.windowEnd).toEqual(secondCycleEnd);
+  });
+
+  it("returns ok:false, not a crash, for a subscription id with no matching row", async () => {
+    const supabase = createFakeSupabase({ subscriptions: [], user_plans: [] });
+    const result = await finalizeSubscriptionCharge(supabase, {
+      razorpaySubscriptionId: "does_not_exist",
+      currentPeriodEnd: new Date(),
+    });
+    expect(result).toEqual({ ok: false, alreadyProcessed: false });
+  });
+});
+
+describe("confirmSubscriptionCancellation", () => {
+  it("sets cancel_at_period_end on both subscriptions and user_plans without touching expires_at", async () => {
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    const supabase = createFakeSupabase({
+      subscriptions: [
+        {
+          user_id: "u1",
+          razorpay_subscription_id: "sub_1",
+          razorpay_plan_id: "plan_pro_monthly",
+          plan_id: "pro",
+          billing_cycle: "monthly",
+          status: "active",
+          current_period_end: future,
+          cancel_at_period_end: false,
+        },
+      ],
+      user_plans: [
+        {
+          user_id: "u1",
+          plan_id: "pro",
+          started_at: new Date().toISOString(),
+          expires_at: future,
+          billing_cycle: "monthly",
+          razorpay_subscription_id: "sub_1",
+          auto_renews: true,
+          cancel_at_period_end: false,
+        },
+      ],
+    });
+
+    await confirmSubscriptionCancellation(supabase, "sub_1");
+
+    const status = await getPlanStatus(supabase, fakeUser("2024-01-01T00:00:00.000Z"));
+    expect(status.cancelAtPeriodEnd).toBe(true);
+    expect(status.autoRenews).toBe(true);
+    expect(status.windowEnd).toEqual(new Date(future));
   });
 });
