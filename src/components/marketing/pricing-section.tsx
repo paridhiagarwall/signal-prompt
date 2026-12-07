@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
-import { PLANS, TRIAL_DAYS, priceForCycle, rupeesToPaise, type BillingCycle, type PaidPlanId } from "@/lib/plans";
+import { PLANS, TRIAL_DAYS, priceForCycle, type BillingCycle, type PaidPlanId } from "@/lib/plans";
 
 const TIERS: {
   id: "free" | PaidPlanId;
@@ -66,8 +66,7 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
             <h2 className="font-heading text-3xl text-foreground sm:text-4xl">Pricing</h2>
             <p className="mt-3 text-muted-foreground">
               Start with a {TRIAL_DAYS}-day free trial, then pick Pro or Ultimate, monthly or
-              annual. Paid plans are a one-time charge that activates your window immediately —
-              no auto-renewal yet, so you pay again once it lapses.
+              annual. Paid plans auto-renew each cycle — cancel anytime, no proration.
             </p>
           </Reveal>
         )}
@@ -131,12 +130,12 @@ export function PricingSection({ withHeading = true }: { withHeading?: boolean }
                   </Button>
                 ) : signedIn ? (
                   <RazorpayCheckoutButton
+                    mode="subscription"
                     className="mt-6 w-full"
-                    amount={rupeesToPaise(price)}
                     planId={tier.id as PaidPlanId}
                     billingCycle={cycle}
-                    label={`Subscribe — ₹${price}`}
-                    description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "365 days" : "30 days"}`}
+                    label={`Subscribe — ₹${price}/${cycle === "annual" ? "yr" : "mo"}`}
+                    description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "annual" : "monthly"} subscription`}
                     onPaid={() => router.push("/app")}
                   />
                 ) : (

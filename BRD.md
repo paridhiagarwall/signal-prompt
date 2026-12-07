@@ -14,7 +14,7 @@ People who want to use AI models well lose time and quality writing prompts from
 
 - **Guest user** — tries the product with no signup, using local demo-mode generation saved to `localStorage`.
 - **Signed-in user (Free)** — gets a 17-day trial, 2 generations/day, cloud-synced prompts and preferences via Supabase.
-- **Paying user (Pro / Ultimate)** — pays a one-time charge via Razorpay for a 30-day usage window with a higher daily/monthly generation limit.
+- **Paying user (Pro / Ultimate)** — subscribes via Razorpay (monthly or annual, auto-renewing) for a higher generation limit; cancel anytime, no proration.
 - **Power user (BYOK)** — brings their own API key for any of 9 supported providers, bypassing the shared-provider quota entirely.
 
 ## 4. Scope — what the product does
@@ -24,12 +24,11 @@ People who want to use AI models well lose time and quality writing prompts from
 - Lets the user pick a **target model** the generated prompt is written for, independent of which provider generated it.
 - Runs fully without any environment configuration: every feature degrades to a local, unauthenticated demo mode.
 - Enforces usage quota server-side per plan; a user's own BYOK key is never rationed.
-- Handles billing as a manual one-time Razorpay charge, not a recurring subscription — there is no auto-renewal to manage or cancel.
+- Handles billing as a Razorpay Subscription — auto-renews each cycle until the user cancels; cancelling rides out the already-paid period, no proration.
 - Routes every new signup through `/app/welcome` to choose Free or pay immediately, before reaching their real destination.
 
 ## 5. Out of scope (explicit product decisions)
 
-- No recurring/subscription billing — Razorpay Standard Checkout only, by design.
 - No fallback demo output when a paid user's quota is exhausted — hitting the limit shows an upgrade prompt, not a degraded result.
 - No rationing of a user's own BYOK key — it costs the deployment nothing, so quota logic does not apply to it.
 
@@ -40,7 +39,7 @@ People who want to use AI models well lose time and quality writing prompts from
 | Auth | Supabase Auth; app stays fully usable as guest without it configured |
 | Generation | Multi-provider fallback chain for shared key; independent BYOK path per user |
 | Quota | Enforced server-side via `generation_log` + `user_plans`; `src/lib/usage.ts` |
-| Billing | `src/lib/plans.ts` is single source of truth for prices/limits/copy; Razorpay Standard Checkout |
+| Billing | `src/lib/plans.ts` is single source of truth for prices/limits/copy; Razorpay Subscriptions (auto-renewing) |
 | Security | BYOK keys AES-256-GCM encrypted at rest, decrypted only inside the Server Action calling the provider |
 | Data | Supabase Postgres with Row Level Security; schema in `supabase/migrations/` |
 
@@ -60,7 +59,6 @@ People who want to use AI models well lose time and quality writing prompts from
 
 ## 9. Known gaps (tracked, not hidden)
 
-- No real recurring billing yet.
 - International cards currently off.
 - One remaining `/app/welcome` edge-case gap.
 - Paywall/conversion-flow audit not yet done.

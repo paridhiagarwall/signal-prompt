@@ -1,24 +1,27 @@
 import { NextResponse } from "next/server";
 import { createServiceClient, isServiceConfigured } from "@/lib/supabase/service";
 import { isRazorpayWebhookConfigured, verifyWebhookSignature } from "@/lib/razorpay";
-import { finalizePaidOrder, markOrderFailed } from "@/lib/usage";
+import { confirmSubscriptionCancellation, finalizePaidOrder, finalizeSubscriptionCharge, markOrderFailed, updateSubscriptionStatus } from "@/lib/usage";
 
 /**
  * Server-to-server Razorpay webhook — the source of truth for plan
- * activation (see finalizePaidOrder()'s doc comment). The client-triggered
- * /api/razorpay/verify-payment route is a fast-path UX optimization on top
- * of this, not a replacement for it: this endpoint is what still activates
- * a plan if the browser closes, the network drops, or the tab crashes after
- * Razorpay actually captures the payment but before the client's own call
- * completes.
+ * activation (see finalizePaidOrder()'s and finalizeSubscriptionCharge()'s
+ * doc comments). The client-triggered /api/razorpay/verify-payment and
+ * /api/razorpay/verify-subscription-payment routes are fast-path UX
+ * optimizations on top of this, not replacements for it: this endpoint is
+ * what still activates a plan if the browser closes, the network drops, or
+ * the tab crashes after Razorpay actually captures the payment but before
+ * the client's own call completes.
  *
  * Requires RAZORPAY_WEBHOOK_SECRET (from registering this URL in the
  * Razorpay Dashboard → Settings → Webhooks, events: payment.captured,
- * payment.failed) and SUPABASE_SECRET_KEY (no signed-in session exists
- * here, so RLS can't scope the write the way every other route in this app
- * relies on — see src/lib/supabase/service.ts). Returns 500 until both are
- * set; inert and safe in the meantime, exactly like isRazorpayConfigured()
- * elsewhere in this app.
+ * payment.failed, subscription.charged, subscription.activated,
+ * subscription.cancelled, subscription.halted, subscription.paused,
+ * subscription.completed) and SUPABASE_SECRET_KEY (no signed-in session
+ * exists here, so RLS can't scope the write the way every other route in
+ * this app relies on — see src/lib/supabase/service.ts). Returns 500 until
+ * both are set; inert and safe in the meantime, exactly like
+ * isRazorpayConfigured() elsewhere in this app.
  */
 
 interface RazorpayWebhookPayload {
@@ -28,6 +31,12 @@ interface RazorpayWebhookPayload {
       entity?: {
         id?: string;
         order_id?: string;
+      };
+    };
+    subscription?: {
+      entity?: {
+        id?: string;
+        current_end?: number;
       };
     };
   };
@@ -82,7 +91,53 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ received: true });
   }
 
+  const subscriptionId = event.payload?.subscription?.entity?.id;
+
+  if (event.event === "subscription.charged") {
+    const currentEnd = event.payload?.subscription?.entity?.current_end;
+    if (!subscriptionId || !currentEnd) {
+      return NextResponse.json({ error: "Missing subscription id/current_end." }, { status: 400 });
+    }
+    const result = await finalizeSubscriptionCharge(supabase, {
+      razorpaySubscriptionId: subscriptionId,
+      currentPeriodEnd: new Date(currentEnd * 1000),
+    });
+    if (!result.ok) {
+      // No matching subscriptions row (e.g. a stale/test event) —
+      // acknowledge anyway so Razorpay doesn't keep retrying a delivery
+      // this deployment can never act on. Mirrors payment.captured above.
+      return NextResponse.json({ received: true, matched: false });
+    }
+    return NextResponse.json({ received: true, matched: true, alreadyProcessed: result.alreadyProcessed });
+  }
+
+  // activated/halted/paused/completed: status mirrored for display only —
+  // no user_plans side effects, see updateSubscriptionStatus's doc comment.
+  // subscription.charged (above) is what actually activates the plan; this
+  // mainly keeps `subscriptions.status` accurate for a Dashboard lookup.
+  if (
+    event.event === "subscription.activated" ||
+    event.event === "subscription.halted" ||
+    event.event === "subscription.paused" ||
+    event.event === "subscription.completed"
+  ) {
+    if (subscriptionId) {
+      const status = event.event.slice("subscription.".length);
+      await updateSubscriptionStatus(supabase, subscriptionId, status);
+    }
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.event === "subscription.cancelled") {
+    if (subscriptionId) {
+      await confirmSubscriptionCancellation(supabase, subscriptionId);
+    }
+    return NextResponse.json({ received: true });
+  }
+
   // Any other event type this webhook isn't subscribed to in the Dashboard
   // shouldn't arrive here, but acknowledge rather than error if it does.
+  // (invoice.paid is deliberately not handled — subscription.charged above
+  // already carries everything needed; see plans.ts's header comment.)
   return NextResponse.json({ received: true, ignored: event.event });
 }

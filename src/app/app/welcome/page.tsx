@@ -11,7 +11,6 @@ import {
   PLANS,
   TRIAL_DAYS,
   priceForCycle,
-  rupeesToPaise,
   type BillingCycle,
   type PaidPlanId,
 } from "@/lib/plans";
@@ -138,12 +137,12 @@ function WelcomeInner() {
                 </li>
               </ul>
               <RazorpayCheckoutButton
+                mode="subscription"
                 className="mt-4 w-full"
-                amount={rupeesToPaise(price)}
                 planId={planId as PaidPlanId}
                 billingCycle={cycle}
-                label={`Pay ₹${price} & continue`}
-                description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "365 days" : "30 days"}`}
+                label={`Subscribe — ₹${price} & continue`}
+                description={`SignalPrompt ${plan.name} — ${cycle === "annual" ? "annual" : "monthly"} subscription`}
                 onPaid={() => router.push(next)}
               />
             </div>

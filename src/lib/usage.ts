@@ -25,6 +25,14 @@ export interface PlanStatus {
   trialExpired: boolean;
   /** Free plan only — whole days left before the trial ends (0 on its last day, never negative). null on a paid plan. */
   trialDaysLeft: number | null;
+  /** True for a Razorpay Subscription (renews on its own via the
+   * subscription.charged webhook); false for the older one-time-charge flow
+   * (fixed window, no renewal) and for Free. Doesn't affect `stillActive` —
+   * that's still just `expires_at > now` either way. */
+  autoRenews: boolean;
+  /** Only meaningful when autoRenews is true: the user has cancelled, so
+   * access still rides out to windowEnd but won't renew past it. */
+  cancelAtPeriodEnd: boolean;
 }
 
 function startOfUtcDay(d: Date): Date {
@@ -37,7 +45,7 @@ export async function getPlanStatus(
 ): Promise<PlanStatus> {
   const { data: paidPlan } = await supabase
     .from("user_plans")
-    .select("plan_id, started_at, expires_at, billing_cycle")
+    .select("plan_id, started_at, expires_at, billing_cycle, auto_renews, cancel_at_period_end")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -50,6 +58,8 @@ export async function getPlanStatus(
   const windowEnd = stillActive ? new Date(paidPlan.expires_at) : null;
   const planId: PlanId = stillActive ? (paidPlan.plan_id as PlanId) : "free";
   const billingCycle: BillingCycle | null = stillActive ? (paidPlan.billing_cycle as BillingCycle) : null;
+  const autoRenews = Boolean(stillActive && paidPlan.auto_renews);
+  const cancelAtPeriodEnd = Boolean(stillActive && paidPlan.cancel_at_period_end);
 
   const trialEndsAt = new Date(user.created_at).getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000;
   const trialExpired = planId === "free" && Date.now() > trialEndsAt;
@@ -71,6 +81,8 @@ export async function getPlanStatus(
     billingCycle,
     trialExpired,
     trialDaysLeft,
+    autoRenews,
+    cancelAtPeriodEnd,
   };
 }
 
@@ -218,6 +230,107 @@ export async function markOrderFailed(
     .update({ status: "failed", razorpay_payment_id: params.razorpayPaymentId })
     .eq("razorpay_order_id", params.razorpayOrderId)
     .neq("status", "paid");
+}
+
+export interface FinalizeSubscriptionChargeResult {
+  ok: boolean;
+  /** true if this billing cycle's charge was already recorded (a duplicate
+   * webhook delivery for the SAME cycle) — the caller should treat this as
+   * a successful no-op. Unlike finalizePaidOrder's one-shot "paid" flag,
+   * this subscription recurs: "already processed" has to mean "already
+   * processed THIS cycle," checked by comparing current_period_end, not by
+   * a status that's only ever set once. */
+  alreadyProcessed: boolean;
+}
+
+/** The subscription analogue of finalizePaidOrder() — called from
+ * subscription.charged (the renewal webhook event) and from the
+ * client-triggered verify-subscription-payment fast path, same
+ * webhook-is-source-of-truth relationship as the order flow. Idempotent per
+ * billing cycle: a duplicate delivery for a cycle already recorded no-ops;
+ * a genuinely later cycle's end date advances both tables. Each caller is
+ * responsible for its own authentication (checkout signature vs. webhook
+ * signature) BEFORE calling this, same contract as finalizePaidOrder. */
+export async function finalizeSubscriptionCharge(
+  supabase: SupabaseClient<Database>,
+  params: { razorpaySubscriptionId: string; currentPeriodEnd: Date }
+): Promise<FinalizeSubscriptionChargeResult> {
+  const { data: existing } = await supabase
+    .from("subscriptions")
+    .select("user_id, plan_id, billing_cycle, current_period_end, cancel_at_period_end")
+    .eq("razorpay_subscription_id", params.razorpaySubscriptionId)
+    .maybeSingle();
+
+  if (!existing) return { ok: false, alreadyProcessed: false };
+  if (!isPaidPlanId(existing.plan_id)) return { ok: false, alreadyProcessed: false };
+
+  const stored = existing.current_period_end ? new Date(existing.current_period_end) : null;
+  if (stored && params.currentPeriodEnd <= stored) {
+    return { ok: true, alreadyProcessed: true };
+  }
+
+  const nowIso = new Date().toISOString();
+  await supabase
+    .from("subscriptions")
+    .update({ status: "active", current_period_end: params.currentPeriodEnd.toISOString(), updated_at: nowIso })
+    .eq("razorpay_subscription_id", params.razorpaySubscriptionId);
+
+  const cycle: BillingCycle = existing.billing_cycle === "annual" ? "annual" : "monthly";
+  await supabase.from("user_plans").upsert(
+    {
+      user_id: existing.user_id,
+      plan_id: existing.plan_id,
+      started_at: nowIso,
+      expires_at: params.currentPeriodEnd.toISOString(),
+      billing_cycle: cycle,
+      razorpay_subscription_id: params.razorpaySubscriptionId,
+      auto_renews: true,
+      cancel_at_period_end: existing.cancel_at_period_end,
+    },
+    { onConflict: "user_id" }
+  );
+
+  return { ok: true, alreadyProcessed: false };
+}
+
+/** Mirrors a Razorpay subscription status onto `subscriptions` only —
+ * display/record-keeping, no `user_plans` side effects. Access is always
+ * governed by `expires_at` (see getPlanStatus's stillActive check), which
+ * is already correct for every one of these statuses: cancelled/halted/
+ * paused/completed all just mean "no further renewal will happen," not
+ * "access ends right now" — the user keeps what they already paid for
+ * until expires_at, exactly like the one-time-charge flow always has. */
+export async function updateSubscriptionStatus(
+  supabase: SupabaseClient<Database>,
+  razorpaySubscriptionId: string,
+  status: string
+): Promise<void> {
+  await supabase
+    .from("subscriptions")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("razorpay_subscription_id", razorpaySubscriptionId);
+}
+
+/** Called from both the cancel-subscription route (optimistic fast path,
+ * right after the Razorpay API call succeeds) and the webhook's
+ * subscription.cancelled event (the async confirmation) — same
+ * fast-path-then-webhook-confirms pattern used everywhere else in this
+ * file. Idempotent: setting cancel_at_period_end=true twice is harmless.
+ * Deliberately does NOT touch expires_at/auto_renews — access still rides
+ * out to the existing window, see updateSubscriptionStatus's doc comment. */
+export async function confirmSubscriptionCancellation(
+  supabase: SupabaseClient<Database>,
+  razorpaySubscriptionId: string
+): Promise<void> {
+  const nowIso = new Date().toISOString();
+  await supabase
+    .from("subscriptions")
+    .update({ status: "cancelled", cancel_at_period_end: true, updated_at: nowIso })
+    .eq("razorpay_subscription_id", razorpaySubscriptionId);
+  await supabase
+    .from("user_plans")
+    .update({ cancel_at_period_end: true, updated_at: nowIso })
+    .eq("razorpay_subscription_id", razorpaySubscriptionId);
 }
 
 export interface ExpenseEntry {

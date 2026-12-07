@@ -179,6 +179,9 @@ export interface Database {
           expires_at: string;
           billing_cycle: string;
           updated_at: string;
+          razorpay_subscription_id: string | null;
+          auto_renews: boolean;
+          cancel_at_period_end: boolean;
         };
         Insert: {
           user_id: string;
@@ -187,8 +190,41 @@ export interface Database {
           expires_at: string;
           billing_cycle?: string;
           updated_at?: string;
+          razorpay_subscription_id?: string | null;
+          auto_renews?: boolean;
+          cancel_at_period_end?: boolean;
         };
         Update: Partial<Database["public"]["Tables"]["user_plans"]["Insert"]>;
+        Relationships: [];
+      };
+      subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          razorpay_subscription_id: string;
+          razorpay_plan_id: string;
+          plan_id: string;
+          billing_cycle: string;
+          status: string;
+          current_period_end: string | null;
+          cancel_at_period_end: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          razorpay_subscription_id: string;
+          razorpay_plan_id: string;
+          plan_id: string;
+          billing_cycle: string;
+          status?: string;
+          current_period_end?: string | null;
+          cancel_at_period_end?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["subscriptions"]["Insert"]>;
         Relationships: [];
       };
       generation_log: {
