@@ -25,7 +25,7 @@ import {
   type PaidPlanId,
 } from "@/lib/plans";
 import { RazorpayCheckoutButton } from "@/components/payments/razorpay-checkout-button";
-import { usePlanStatus } from "@/lib/use-plan-status";
+import { refetchPlanStatus, usePlanStatus } from "@/lib/use-plan-status";
 
 const PLAN_FEATURES: Record<PaidPlanId, string[]> = {
   pro: [
@@ -52,10 +52,13 @@ export function PlanBillingSection() {
   const [confirmedPlans, setConfirmedPlans] = useState<Set<PaidPlanId>>(new Set());
 
   function handlePaid() {
-    // Full reload, not router.refresh() — the Settings link card and this
-    // section's own usePlanStatus() both need the freshly activated plan,
-    // and a client-side refresh wouldn't re-run usePlanStatus()'s fetch.
-    window.location.reload();
+    // Not a full reload — refetchPlanStatus() tells every mounted
+    // usePlanStatus() instance (this section, the app header's plan badge,
+    // anywhere else) to re-fetch directly, so the freshly activated plan
+    // shows up everywhere without the page flash or lost client state a
+    // reload would cause. Matches /app/welcome's own soft-navigate pattern
+    // for the same "just paid" moment.
+    refetchPlanStatus();
   }
 
   // A real switch away from an unexpired *other* paid plan — not applicable
