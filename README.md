@@ -69,8 +69,8 @@ prices/limits/copy):
 | Plan | Price | Limit |
 | --- | --- | --- |
 | Free | ₹0 | 2 generations/day, for a 17-day trial from signup |
-| Pro | ₹49 | 70 generations / 30 days |
-| Ultimate | ₹99 | 120 generations / 30 days |
+| Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days |
+| Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days |
 
 - Paid plans are a **manual one-time charge** via Razorpay Standard Checkout,
   not an auto-renewing subscription — Standard Checkout has no recurring
