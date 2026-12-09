@@ -2,23 +2,24 @@
 
 **Status:** Live product. This document describes requirements as already implemented, for reference and onboarding, not a future spec.
 
-## 1. Purpose
+## 1. Business objective
 
-SignalPrompt turns scattered, unstructured input — voice notes, meeting transcripts, screenshots, documents, rough ideas — into a structured, editable AI prompt, targeted at a specific AI model (Claude, Claude Code, ChatGPT, Llama, Ollama, or other).
+Convert people who need AI prompts into paying Pro/Ultimate subscribers, while keeping the guest and Free tiers cheap to run. Revenue comes from Razorpay Subscriptions (monthly/annual, auto-renewing); cost is controlled by a server-side generation quota that a user's own BYOK key bypasses entirely, so power users cost the business nothing.
 
-## 2. Problem statement
+## 2. Current state (the problem)
 
-People who want to use AI models well lose time writing prompts from scratch. They copy-paste context by hand and re-explain the same background across tools. No single workspace takes raw, messy input and turns it into a prompt matched to the model it will run on.
+People who want to use AI models well lose time writing prompts from scratch. They copy-paste context by hand and re-explain the same background across tools. No single workspace takes raw, messy input — voice notes, meeting transcripts, screenshots, documents, rough ideas — and turns it into a structured, editable prompt matched to the model it will run on (Claude, Claude Code, ChatGPT, Llama, Ollama, or other).
 
-## 3. Target users
+## 3. Stakeholders (user segments)
 
 - **Guest user** — tries the product with no signup, using local demo-mode generation saved to `localStorage`.
 - **Signed-in user (Free)** — gets a 17-day trial, 2 generations/day, cloud-synced prompts and preferences via Supabase.
-- **Paying user (Pro / Ultimate)** — subscribes via Razorpay (monthly or annual, auto-renewing) for a higher generation limit; cancel anytime, no proration.
+- **Paying user (Pro / Ultimate)** — subscribes via Razorpay (monthly or annual, auto-renewing) for a higher generation limit; cancels anytime, no proration.
 - **Power user (BYOK)** — brings their own API key for any of 9 supported providers, bypassing the shared-provider quota entirely.
 
-## 4. Scope — what the product does
+## 4. Scope
 
+**In:**
 - Accepts multimodal input: voice, transcripts, screenshots, documents, free text.
 - Generates a structured prompt via a configurable generation provider (OpenRouter → Ollama Cloud → Anthropic, first one configured; or the user's own BYOK key).
 - Lets the user pick a **target model** the generated prompt is written for, independent of which provider generated it.
