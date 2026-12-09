@@ -40,15 +40,28 @@ People who want to use AI models well lose time writing prompts from scratch. Th
 | Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days |
 | Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days |
 
-## 8. Success criteria
+Each plan's price funds its own generation quota; BYOK users pay nothing and cost the deployment nothing, so they carry no quota limit.
+
+## 6. Risks
+
+- **International cards are blocked by Razorpay account eligibility (business type)** — not a code gap, a payment-provider policy block. Until the business type is upgraded or PayPal is linked for international collection (not started), international customers cannot pay by card.
+
+## 7. Success criteria
 
 - A user with zero configuration can generate a usable prompt (demo mode).
 - A signed-in user's quota and plan state are always correct server-side — no client-trusted limit.
 - A paying user's window starts immediately on payment and never silently stacks.
 
-## 9. Known gaps (tracked, not hidden)
+## Appendix: functional requirements (as built)
 
-- International cards blocked by Razorpay account eligibility (business type), not a code gap; linking PayPal for international collection not started.
+| Area | Requirement |
+|---|---|
+| Auth | Supabase Auth; app stays fully usable as guest without it configured |
+| Generation | Multi-provider fallback chain for shared key; independent BYOK path per user |
+| Quota | Enforced server-side via `generation_log` + `user_plans`; `src/lib/usage.ts` |
+| Billing | `src/lib/plans.ts` is single source of truth for prices/limits/copy; Razorpay Subscriptions (auto-renewing) |
+| Security | BYOK keys AES-256-GCM encrypted at rest, decrypted only inside the Server Action calling the provider |
+| Data | Supabase Postgres with Row Level Security; schema in `supabase/migrations/` |
 
 ---
 *Generated from the current codebase and README on 2026-12-08. Source of truth for any conflict: the code itself.*
