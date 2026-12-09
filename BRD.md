@@ -8,7 +8,7 @@ SignalPrompt turns scattered, unstructured input — voice notes, meeting transc
 
 ## 2. Problem statement
 
-People who want to use AI models well lose time and quality writing prompts from scratch, copy-pasting context by hand, and re-explaining the same background across tools. There is no single workspace that takes raw, messy input and turns it into a prompt matched to the model it will run on.
+People who want to use AI models well lose time writing prompts from scratch. They copy-paste context by hand and re-explain the same background across tools. No single workspace takes raw, messy input and turns it into a prompt matched to the model it will run on.
 
 ## 3. Target users
 
