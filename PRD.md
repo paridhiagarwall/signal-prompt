@@ -2,19 +2,20 @@
 
 **Status:** Live product. Describes current functional requirements and user flows, not a future spec.
 
-## 1. Product vision
+## 1. Problem
 
-A multimodal workspace that turns scattered input — voice, transcripts, screenshots, documents, rough ideas — into a structured, editable prompt, matched to whichever AI model it will run on.
+People who want to use AI models well lose time hand-writing prompts from scratch. They re-explain the same scattered context — voice notes, transcripts, screenshots, documents, rough ideas — across tools, with no single workspace that turns raw input into a prompt matched to the model it will run on.
 
-## 2. User stories
+## 2. Goal
 
-- As a **guest**, I can generate a prompt with zero signup, in demo mode, saved to my browser only.
-- As a **Free user**, I get a 17-day trial with 2 generations/day, and my prompts/preferences sync across devices.
-- As a **Pro/Ultimate user**, I subscribe via Razorpay (monthly or annual, auto-renewing) and get a higher generation limit, starting immediately; I can cancel anytime, no proration.
-- As a **BYOK user**, I save my own provider key in Settings so my usage never counts against the shared quota.
-- As a **new signup**, I land on `/app/welcome` to choose Free or pay before reaching the app, unless my account is already 5+ minutes old.
+Turn any raw input into a structured, editable prompt matched to the user's chosen target model, usable immediately with zero signup required.
 
-## 3. Functional requirements
+## 3. Non-goals
+
+- International card payments (blocked by Razorpay business-type eligibility, not a code gap — PayPal linking for international collection would be a separate integration, not started).
+- Automated paywall-conversion audit.
+
+## 4. Requirements
 
 | ID | Requirement |
 |---|---|
@@ -29,16 +30,13 @@ A multimodal workspace that turns scattered input — voice, transcripts, screen
 | FR-9 | Encrypt BYOK keys at rest (AES-256-GCM); decrypt only inside the Server Action calling the provider |
 | FR-10 | Enforce all Postgres access via Row Level Security, not app-layer trust |
 
-## 4. Non-functional requirements
+## 5. User stories / flows
 
-- Strict TypeScript, Vitest coverage for prompt engine, templates, AI generation, plans/quota, auth routes, Razorpay signature verification.
-- No secret (provider key, Razorpay secret) ever reaches the client.
-
-## 5. Release scope — current
-
-In: Free/Pro/Ultimate plans, BYOK for 9 providers, demo mode, Supabase auth, Razorpay Subscriptions, India pricing, SEO pages.
-
-Out: international cards (blocked by Razorpay business-type eligibility, not a code gap — PayPal linking would be a separate integration), automated paywall-conversion audit.
+- As a **guest**, I can generate a prompt with zero signup, in demo mode, saved to my browser only.
+- As a **Free user**, I get a 17-day trial with 2 generations/day, and my prompts/preferences sync across devices.
+- As a **Pro/Ultimate user**, I subscribe via Razorpay (monthly or annual, auto-renewing) and get a higher generation limit, starting immediately; I can cancel anytime, no proration.
+- As a **BYOK user**, I save my own provider key in Settings so my usage never counts against the shared quota.
+- As a **new signup**, I land on `/app/welcome` to choose Free or pay before reaching the app, unless my account is already 5+ minutes old.
 
 ## 6. Success metrics
 
@@ -46,10 +44,15 @@ Out: international cards (blocked by Razorpay business-type eligibility, not a c
 - Trial-to-paid conversion rate (Free → Pro/Ultimate).
 - Quota-hit rate vs. upgrade-click rate.
 
-## 7. Open items
+## 7. Open questions
 
 - International cards: blocked by Razorpay account eligibility; linking PayPal for international collection not started.
 - `.claude/`/`skills-lock.json` repo hygiene, paywall/conversion-flow audit, `/app/welcome` edge case, and key rotation are all resolved — see README's own history for detail.
+
+## Appendix: non-functional requirements
+
+- Strict TypeScript, Vitest coverage for prompt engine, templates, AI generation, plans/quota, auth routes, Razorpay signature verification.
+- No secret (provider key, Razorpay secret) ever reaches the client.
 
 ---
 *Generated from the current codebase and README on 2026-12-08.*
