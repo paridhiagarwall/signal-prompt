@@ -44,10 +44,15 @@ Turn any raw input into a structured, editable prompt matched to the user's chos
 - Trial-to-paid conversion rate (Free → Pro/Ultimate).
 - Quota-hit rate vs. upgrade-click rate.
 
-## 7. Open items
+## 7. Open questions
 
 - International cards: blocked by Razorpay account eligibility; linking PayPal for international collection not started.
 - `.claude/`/`skills-lock.json` repo hygiene, paywall/conversion-flow audit, `/app/welcome` edge case, and key rotation are all resolved — see README's own history for detail.
+
+## Appendix: non-functional requirements
+
+- Strict TypeScript, Vitest coverage for prompt engine, templates, AI generation, plans/quota, auth routes, Razorpay signature verification.
+- No secret (provider key, Razorpay secret) ever reaches the client.
 
 ---
 *Generated from the current codebase and README on 2026-12-08.*
