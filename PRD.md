@@ -2,19 +2,20 @@
 
 **Status:** Live product. Describes current functional requirements and user flows, not a future spec.
 
-## 1. Product vision
+## 1. Problem
 
-A multimodal workspace that turns scattered input — voice, transcripts, screenshots, documents, rough ideas — into a structured, editable prompt, matched to whichever AI model it will run on.
+People who want to use AI models well lose time hand-writing prompts from scratch. They re-explain the same scattered context — voice notes, transcripts, screenshots, documents, rough ideas — across tools, with no single workspace that turns raw input into a prompt matched to the model it will run on.
 
-## 2. User stories
+## 2. Goal
 
-- As a **guest**, I can generate a prompt with zero signup, in demo mode, saved to my browser only.
-- As a **Free user**, I get a 17-day trial with 2 generations/day, and my prompts/preferences sync across devices.
-- As a **Pro/Ultimate user**, I subscribe via Razorpay (monthly or annual, auto-renewing) and get a higher generation limit, starting immediately; I can cancel anytime, no proration.
-- As a **BYOK user**, I save my own provider key in Settings so my usage never counts against the shared quota.
-- As a **new signup**, I land on `/app/welcome` to choose Free or pay before reaching the app, unless my account is already 5+ minutes old.
+Turn any raw input into a structured, editable prompt matched to the user's chosen target model, usable immediately with zero signup required.
 
-## 3. Functional requirements
+## 3. Non-goals
+
+- International card payments (blocked by Razorpay business-type eligibility, not a code gap — PayPal linking for international collection would be a separate integration, not started).
+- Automated paywall-conversion audit.
+
+## 4. Requirements
 
 | ID | Requirement |
 |---|---|
