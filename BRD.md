@@ -28,23 +28,11 @@ People who want to use AI models well lose time writing prompts from scratch. Th
 - Handles billing as a Razorpay Subscription — auto-renews each cycle until the user cancels; cancelling rides out the already-paid period, no proration.
 - Routes every new signup through `/app/welcome` to choose Free or pay immediately, before reaching their real destination.
 
-## 5. Out of scope (explicit product decisions)
-
+**Out:**
 - No fallback demo output when a paid user's quota is exhausted — hitting the limit shows an upgrade prompt, not a degraded result.
 - No rationing of a user's own BYOK key — it costs the deployment nothing, so quota logic does not apply to it.
 
-## 6. Functional requirements (as built)
-
-| Area | Requirement |
-|---|---|
-| Auth | Supabase Auth; app stays fully usable as guest without it configured |
-| Generation | Multi-provider fallback chain for shared key; independent BYOK path per user |
-| Quota | Enforced server-side via `generation_log` + `user_plans`; `src/lib/usage.ts` |
-| Billing | `src/lib/plans.ts` is single source of truth for prices/limits/copy; Razorpay Subscriptions (auto-renewing) |
-| Security | BYOK keys AES-256-GCM encrypted at rest, decrypted only inside the Server Action calling the provider |
-| Data | Supabase Postgres with Row Level Security; schema in `supabase/migrations/` |
-
-## 7. Plans (current pricing)
+## 5. Cost-benefit (pricing)
 
 | Plan | Price | Limit |
 |---|---|---|
