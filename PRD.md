@@ -32,6 +32,7 @@ Turn any raw input into a structured, editable prompt matched to the user's chos
 | FR-11 | Serve a statically generated, crawlable detail page at `/templates/[slug]` for every template and `/for/[provider]` for every supported AI provider, each with unique metadata and schema.org markup |
 | FR-12 | Serve `robots.txt`, `sitemap.xml`, and a plain-text `llms.txt` summary so search engines and AI answer engines can discover and accurately cite the product, its templates, and its pricing |
 | FR-13 | Enforce a per-plan max source-attachment count per prompt server-side (Free 3, Pro 10, Ultimate unlimited) — a real AI-provider-cost boundary |
+| FR-14 | Restrict Free to 6 of 15 prompt categories server-side, and 6 of 12 templates / a prompt's last 3 saved versions in the UI only (no cost or security boundary on the latter two) |
 
 ## 5. User stories / flows
 
