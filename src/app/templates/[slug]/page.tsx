@@ -102,6 +102,7 @@ export default async function TemplateDetailPage({
             signedOutHref={signupHref}
             label="Use this template"
             className="mt-6"
+            requiresPro={template.tier === "pro"}
           />
 
           <section className="mt-12">
