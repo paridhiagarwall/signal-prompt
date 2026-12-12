@@ -29,6 +29,11 @@ Turn any raw input into a structured, editable prompt matched to the user's chos
 | FR-8 | Razorpay Subscription (monthly or annual) activates the plan and auto-renews each cycle until cancelled; switching plan/cycle replaces the subscription immediately, not stacking |
 | FR-9 | Encrypt BYOK keys at rest (AES-256-GCM); decrypt only inside the Server Action calling the provider |
 | FR-10 | Enforce all Postgres access via Row Level Security, not app-layer trust |
+| FR-11 | Serve a statically generated, crawlable detail page at `/templates/[slug]` for every template and `/for/[provider]` for every supported AI provider, each with unique metadata and schema.org markup |
+| FR-12 | Serve `robots.txt`, `sitemap.xml`, and a plain-text `llms.txt` summary so search engines and AI answer engines can discover and accurately cite the product, its templates, and its pricing |
+| FR-13 | Enforce a per-plan max source-attachment count per prompt server-side (Free 3, Pro 10, Ultimate unlimited) — a real AI-provider-cost boundary |
+| FR-14 | Restrict Free to 6 of 15 prompt categories server-side, and 6 of 12 templates / a prompt's last 3 saved versions in the UI only (no cost or security boundary on the latter two) |
+| FR-15 | Before switching plan or billing cycle mid-window, show a confirmation naming the days left on the current plan and stating the remaining time is not refunded or carried over |
 
 ## 5. User stories / flows
 
@@ -55,4 +60,4 @@ Turn any raw input into a structured, editable prompt matched to the user's chos
 - No secret (provider key, Razorpay secret) ever reaches the client.
 
 ---
-*Generated from the current codebase and README on 2026-12-08.*
+*Generated from the current codebase and README on 2026-12-12.*

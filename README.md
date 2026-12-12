@@ -67,11 +67,11 @@ in order, in Supabase Studio → SQL Editor against a project, then add
 Three real, billed plans (`src/lib/plans.ts` is the single source of truth for
 prices/limits/copy):
 
-| Plan | Price | Limit |
-| --- | --- | --- |
-| Free | ₹0 | 2 generations/day, for a 17-day trial from signup |
-| Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days |
-| Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days |
+| Plan | Price | Limit | Sources per prompt |
+| --- | --- | --- | --- |
+| Free | ₹0 | 2 generations/day, for a 17-day trial from signup | 3 |
+| Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days | 10 |
+| Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days | Unlimited |
 
 - Paid plans are **auto-renewing Razorpay Subscriptions** (monthly or
   annual) — subscribing activates the plan immediately and it renews itself
@@ -92,6 +92,14 @@ prices/limits/copy):
 - Settings → Plan & billing shows all 3 plans side by side with the current
   one highlighted and a real checkout button to switch.
 - A trial-days-left banner is shown app-wide to Free-trial users.
+- Free is also limited to 6 of 15 prompt categories (`FREE_CATEGORY_IDS`,
+  enforced server-side alongside the source limit above) and 6 of 12
+  templates (template `tier: "pro"`, UI-only — templates are just canned
+  starter text, no AI call happens from picking one).
+- Free only shows a prompt's last 3 saved versions in Version history;
+  older ones are listed but locked behind an upgrade prompt (UI-only —
+  it's the user's own already-RLS-scoped data, not a cost/security
+  boundary).
 
 ## Provider architecture
 
@@ -166,6 +174,12 @@ which, never silently.
   `/app/settings` (includes Plan & billing and BYOK), `/app/team`,
   `/app/templates`, `/app/usage`, `/app/payment-test` (temporary Razorpay
   smoke-test page), `/login`, `/signup`, `/invite/[token]`.
+- `/templates/[slug]` and `/for/[provider]` — statically generated,
+  crawlable detail pages (one per template, one per supported AI provider)
+  for organic search discovery, each with its own metadata and schema.org
+  markup. `robots.ts` / `sitemap.ts` / `llms.txt` route — crawl rules, a
+  generated sitemap covering both, and a plain-text summary for AI answer
+  engines (ChatGPT, Perplexity, etc.) to cite accurately.
 - `src/app/api/razorpay/` — `create-subscription`/`verify-subscription-payment`/
   `cancel-subscription` (the current, auto-renewing flow; price lives in a
   Razorpay Plan object, never trusted from the client) plus the legacy
