@@ -166,6 +166,12 @@ which, never silently.
   `/app/settings` (includes Plan & billing and BYOK), `/app/team`,
   `/app/templates`, `/app/usage`, `/app/payment-test` (temporary Razorpay
   smoke-test page), `/login`, `/signup`, `/invite/[token]`.
+- `/templates/[slug]` and `/for/[provider]` — statically generated,
+  crawlable detail pages (one per template, one per supported AI provider)
+  for organic search discovery, each with its own metadata and schema.org
+  markup. `robots.ts` / `sitemap.ts` / `llms.txt` route — crawl rules, a
+  generated sitemap covering both, and a plain-text summary for AI answer
+  engines (ChatGPT, Perplexity, etc.) to cite accurately.
 - `src/app/api/razorpay/` — `create-subscription`/`verify-subscription-payment`/
   `cancel-subscription` (the current, auto-renewing flow; price lives in a
   Razorpay Plan object, never trusted from the client) plus the legacy
