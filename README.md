@@ -172,8 +172,7 @@ which, never silently.
 - `src/app/` — routes: `/` marketing, `/pricing`, `/app` workspace,
   `/app/welcome` post-signup plan choice, `/app/history` saved prompts,
   `/app/settings` (includes Plan & billing and BYOK), `/app/team`,
-  `/app/templates`, `/app/usage`, `/app/payment-test` (temporary Razorpay
-  smoke-test page), `/login`, `/signup`, `/invite/[token]`.
+  `/app/templates`, `/app/usage`, `/login`, `/signup`, `/invite/[token]`.
 - `/templates/[slug]` and `/for/[provider]` — statically generated,
   crawlable detail pages (one per template, one per supported AI provider)
   for organic search discovery, each with its own metadata and schema.org
