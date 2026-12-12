@@ -27,6 +27,7 @@ People who want to use AI models well lose time writing prompts from scratch. Th
 - Enforces usage quota server-side per plan; a user's own BYOK key is never rationed.
 - Handles billing as a Razorpay Subscription — auto-renews each cycle until the user cancels; cancelling rides out the already-paid period, no proration.
 - Routes every new signup through `/app/welcome` to choose Free or pay immediately, before reaching their real destination.
+- Organic acquisition via statically generated, crawlable pages per template and per supported AI provider, plus `llms.txt` for AI-answer-engine citation — a lower-cost-of-acquisition channel than paid ads.
 
 **Out:**
 - No fallback demo output when a paid user's quota is exhausted — hitting the limit shows an upgrade prompt, not a degraded result.
@@ -64,4 +65,4 @@ Each plan's price funds its own generation quota; BYOK users pay nothing and cos
 | Data | Supabase Postgres with Row Level Security; schema in `supabase/migrations/` |
 
 ---
-*Generated from the current codebase and README on 2026-12-08. Source of truth for any conflict: the code itself.*
+*Generated from the current codebase and README on 2026-12-12. Source of truth for any conflict: the code itself.*
