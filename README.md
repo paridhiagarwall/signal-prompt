@@ -9,6 +9,7 @@ rough ideas, pick a target AI model, and get a structured, editable prompt back.
 - [BRD](BRD.md) — business requirements
 - [PRD](PRD.md) — product requirements
 - [ARCHITECTURE](ARCHITECTURE.md) — system diagram
+- [CHANGELOG](CHANGELOG.md) — notable changes by date
 
 ## Stack
 
