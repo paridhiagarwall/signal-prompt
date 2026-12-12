@@ -13,7 +13,7 @@ Turn any raw input into a structured, editable prompt matched to the user's chos
 ## 3. Non-goals
 
 - International card payments (blocked by Razorpay business-type eligibility, not a code gap — PayPal linking for international collection would be a separate integration, not started).
-- Automated paywall-conversion audit.
+- Ongoing/automated paywall-conversion-rate tooling (analytics dashboards, A/B testing infra) — a one-time manual paywall/conversion-flow audit was already done and closed, see §7.
 
 ## 4. Requirements
 
