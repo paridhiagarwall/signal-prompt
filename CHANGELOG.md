@@ -9,6 +9,7 @@ Notable changes to SignalPrompt. Dates are when the PR merged to `main`.
 - **Removed dead `/app/payment-test` page.** Leftover Razorpay Standard Checkout smoke-test route; its own comment said to remove it once real checkout shipped. Unlinked anywhere in the app, used the legacy order-mode checkout props. (#88)
 - **Docs: PRD non-goal wording.** "Automated paywall-conversion audit" read as if the topic was fully out of scope, contradicting a separate note that the one-time audit was already done. Scoped the non-goal to ongoing/automated tooling specifically. (#89)
 - **Docs: `.env.example` clarity.** `RAZORPAY_KEY_ID`/`KEY_SECRET`'s comment called it "Standard Checkout" only — it's the same key pair Subscriptions uses too. (#90)
+- **Fix: Pro-template CTA now locks correctly on its public detail page.** A signed-in Free user viewing a Pro template's `/templates/[slug]` page saw a normal, clickable "Use this template" button that just bounced them back from `/app` with a toast once clicked. Now shows the same disabled, lock-badged state `templates-browser.tsx`'s in-app card already did. Found during a content-accuracy review of the 22 SEO pages; also added `CHANGELOG.md` itself in the same PR. (#91)
 
 ---
 
