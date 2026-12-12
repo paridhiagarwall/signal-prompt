@@ -6,7 +6,7 @@ flowchart TB
 
     subgraph Server["Next.js Server (Server Actions / Route Handlers)"]
         Gen["Generation engine<br/>src/lib/ai/generate.ts"]
-        Quota["Quota enforcement<br/>src/lib/usage.ts"]
+        Quota["Quota + feature gates<br/>src/lib/usage.ts<br/>(generations, sources, categories)"]
         Crypto["BYOK secret box<br/>AES-256-GCM<br/>src/lib/crypto/secret-box.ts"]
         PayHandler["Razorpay signature<br/>verification"]
     end
