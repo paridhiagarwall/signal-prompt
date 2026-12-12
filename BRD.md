@@ -60,6 +60,7 @@ Each plan's price funds its own generation quota; BYOK users pay nothing and cos
 | Auth | Supabase Auth; app stays fully usable as guest without it configured |
 | Generation | Multi-provider fallback chain for shared key; independent BYOK path per user |
 | Quota | Enforced server-side via `generation_log` + `user_plans`; `src/lib/usage.ts` |
+| Feature gating | Free capped at 3 sources/prompt (server), 6/15 categories (server), 6/12 templates and last-3 version history (UI only) — tiers the product beyond raw generation count |
 | Billing | `src/lib/plans.ts` is single source of truth for prices/limits/copy; Razorpay Subscriptions (auto-renewing) |
 | Security | BYOK keys AES-256-GCM encrypted at rest, decrypted only inside the Server Action calling the provider |
 | Data | Supabase Postgres with Row Level Security; schema in `supabase/migrations/` |
