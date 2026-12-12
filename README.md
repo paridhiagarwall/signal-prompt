@@ -96,6 +96,10 @@ prices/limits/copy):
   enforced server-side alongside the source limit above) and 6 of 12
   templates (template `tier: "pro"`, UI-only — templates are just canned
   starter text, no AI call happens from picking one).
+- Free only shows a prompt's last 3 saved versions in Version history;
+  older ones are listed but locked behind an upgrade prompt (UI-only —
+  it's the user's own already-RLS-scoped data, not a cost/security
+  boundary).
 
 ## Provider architecture
 
