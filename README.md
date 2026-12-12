@@ -92,6 +92,10 @@ prices/limits/copy):
 - Settings → Plan & billing shows all 3 plans side by side with the current
   one highlighted and a real checkout button to switch.
 - A trial-days-left banner is shown app-wide to Free-trial users.
+- Free is also limited to 6 of 15 prompt categories (`FREE_CATEGORY_IDS`,
+  enforced server-side alongside the source limit above) and 6 of 12
+  templates (template `tier: "pro"`, UI-only — templates are just canned
+  starter text, no AI call happens from picking one).
 
 ## Provider architecture
 
