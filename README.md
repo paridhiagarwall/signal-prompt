@@ -67,11 +67,11 @@ in order, in Supabase Studio → SQL Editor against a project, then add
 Three real, billed plans (`src/lib/plans.ts` is the single source of truth for
 prices/limits/copy):
 
-| Plan | Price | Limit |
-| --- | --- | --- |
-| Free | ₹0 | 2 generations/day, for a 17-day trial from signup |
-| Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days |
-| Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days |
+| Plan | Price | Limit | Sources per prompt |
+| --- | --- | --- | --- |
+| Free | ₹0 | 2 generations/day, for a 17-day trial from signup | 3 |
+| Pro | ₹199/mo (₹1,799/yr) | 60 generations / 30 days | 10 |
+| Ultimate | ₹499/mo (₹4,499/yr) | 150 generations / 30 days | Unlimited |
 
 - Paid plans are **auto-renewing Razorpay Subscriptions** (monthly or
   annual) — subscribing activates the plan immediately and it renews itself
